@@ -5,7 +5,7 @@ from static files. No network requests, no external assets, no build step:
 every pixel is drawn on a `<canvas>` and every sound is synthesised with
 WebAudio, all from one HTML file.
 
-![Dusk canyon run](screenshots/01-dusk-rings.png)
+![Dusk canyon run](screenshots/01-dusk-rings.jpg)
 
 ## Play
 
