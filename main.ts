@@ -1,8 +1,7 @@
-// Aurora Runner — Canyon Courier
-// Node 22 entry point: hands the game in. Copies game/ and screenshots/ next to this
-// file into the output directory (/output in the grader, MAKEFUN_OUTPUT_DIR elsewhere)
-// and writes dossier.json there with the vendored make.fun library, so the judge's
-// summary matches what the gate rebuilds byte for byte.
+// Aurora Runner 3D — Canyon Courier (WebGL edition)
+// Node 22 entry point: hands the game in. Copies game/ and screenshots/ next to
+// this file into the output directory (/output in the grader, MAKEFUN_OUTPUT_DIR
+// elsewhere) and writes dossier.json there with the vendored make.fun library.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,8 +22,6 @@ if (existsSync(join(root, "screenshots"))) {
   cpSync(join(root, "screenshots"), join(out, "screenshots"), { recursive: true });
 }
 
-// The scorer's caps: text_max_bytes shapes the dossier bytes; the rest refuse an
-// entry the scorer would refuse anyway (screenshot count/size, game tree size).
 const dossier = buildDossier(out, {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
@@ -33,4 +30,4 @@ const dossier = buildDossier(out, {
   game_path_max_bytes: 1000,
 });
 writeFileSync(join(out, "dossier.json"), dossier);
-console.log(`Aurora Runner handed in to ${out} (game/, screenshots/, dossier.json).`);
+console.log(`Aurora Runner 3D handed in to ${out} (game/, screenshots/, dossier.json).`);
