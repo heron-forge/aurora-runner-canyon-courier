@@ -1659,65 +1659,295 @@ function drawQuadTex(corners, tex, tint, additive) {
   DRAW_CALLS++;
 }
 
-/* ---------- audio (synthesized) ---------- */
+/* ---------- audio (synthesized, v6) ----------
+   Graph: sfxBus / musicBus(duck) / engGain -> masterGain -> compressor -> out.
+   Everything is synthesized: layered engine + wind, noise-based guns and
+   explosions, and a lookahead-scheduled pad/bass/arp music loop whose
+   intensity follows S.mode (title = sparse pad, fly = full arrangement).
+   Public surface kept compatible: AC, engOsc, engGain, muted, initAudio(),
+   blip(), noiseBurst(), sfx.* — plus updateAudio(dt) / updateEngineAudio()
+   driven once per frame from frame(), and sfx.hitmark() for gun hits. */
 let AC = null, engOsc = null, engGain = null, muted = false;
+let masterGain = null, sfxBus = null, musicBus = null, musicDuck = null;
+let engOsc2 = null, engFilt = null, engOscGain = null, engSubGain = null;
+let windSrc = null, windFilt = null, windGain = null, echoSend = null;
+let noiseBuf = null, gunPanSide = 1;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+
+function makeNoiseBuf() {
+  if (noiseBuf) return noiseBuf;
+  noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  let brown = 0;
+  for (let i = 0; i < d.length; i++) {           // white + a little brown body
+    const w = Math.random() * 2 - 1;
+    brown = (brown + 0.02 * w) / 1.02;
+    d[i] = w * 0.72 + brown * 1.6;
+  }
+  return noiseBuf;
+}
+function panNode(pan) {                          // null on engines without it
+  if (!pan || !AC.createStereoPanner) return null;
+  const p = AC.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan));
+  return p;
+}
 function initAudio() {
-  if (AC) return;
+  if (AC) { if (AC.state === "suspended") AC.resume(); return; }
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
-    engOsc = AC.createOscillator(); engOsc.type = "sawtooth";
-    const filt = AC.createBiquadFilter(); filt.type = "lowpass"; filt.frequency.value = 420;
-    engGain = AC.createGain(); engGain.gain.value = 0.0;
-    engOsc.connect(filt).connect(engGain).connect(AC.destination); engOsc.start();
+    /* master chain: gentle glue + brick-wall-ish safety against stacked sfx */
+    const comp = AC.createDynamicsCompressor();
+    comp.threshold.value = -15; comp.knee.value = 22; comp.ratio.value = 9;
+    comp.attack.value = 0.003; comp.release.value = 0.24;
+    masterGain = AC.createGain(); masterGain.gain.value = muted ? 0 : 0.92;
+    masterGain.connect(comp).connect(AC.destination);
+    sfxBus = AC.createGain(); sfxBus.gain.value = 1.0; sfxBus.connect(masterGain);
+    musicDuck = AC.createGain(); musicDuck.gain.value = 1.0; musicDuck.connect(masterGain);
+    musicBus = AC.createGain(); musicBus.gain.value = 0.85; musicBus.connect(musicDuck);
+    /* dotted-eighth echo send for arp / sparkle notes */
+    const echo = AC.createDelay(1.0); echo.delayTime.value = 60 / MUS.bpm * 0.75;
+    const echoFb = AC.createGain(); echoFb.gain.value = 0.34;
+    const echoFilt = AC.createBiquadFilter(); echoFilt.type = "lowpass"; echoFilt.frequency.value = 2400;
+    const echoWet = AC.createGain(); echoWet.gain.value = 0.5;
+    echoSend = AC.createGain(); echoSend.gain.value = 1.0;
+    echoSend.connect(echo); echo.connect(echoFilt).connect(echoFb).connect(echo);
+    echo.connect(echoWet).connect(musicBus);
+    /* engine: detuned saw pair + sub square -> shared lowpass; wind = looped
+       noise through a speed-tracking bandpass. engGain stays the engine bus
+       (stageShot / legacy code may still zero it). */
+    engGain = AC.createGain(); engGain.gain.value = 0.0; engGain.connect(masterGain);
+    engFilt = AC.createBiquadFilter(); engFilt.type = "lowpass";
+    engFilt.frequency.value = 520; engFilt.Q.value = 0.8; engFilt.connect(engGain);
+    engOsc = AC.createOscillator(); engOsc.type = "sawtooth"; engOsc.frequency.value = 74;
+    engOscGain = AC.createGain(); engOscGain.gain.value = 0.55;
+    engOsc.connect(engOscGain).connect(engFilt); engOsc.start();
+    engOsc2 = AC.createOscillator(); engOsc2.type = "sawtooth";
+    engOsc2.frequency.value = 74; engOsc2.detune.value = 9;   // chorus beating
+    const engOsc2Gain = AC.createGain(); engOsc2Gain.gain.value = 0.34;
+    engOsc2.connect(engOsc2Gain).connect(engFilt); engOsc2.start();
+    const sub = AC.createOscillator(); sub.type = "square"; sub.frequency.value = 37;
+    engSubGain = AC.createGain(); engSubGain.gain.value = 0.30;
+    sub.connect(engSubGain).connect(engFilt); sub.start();
+    engOsc._sub = sub;
+    windSrc = AC.createBufferSource(); windSrc.buffer = makeNoiseBuf(); windSrc.loop = true;
+    windFilt = AC.createBiquadFilter(); windFilt.type = "bandpass";
+    windFilt.frequency.value = 640; windFilt.Q.value = 0.55;
+    windGain = AC.createGain(); windGain.gain.value = 0.0;
+    windSrc.connect(windFilt).connect(windGain).connect(engGain); windSrc.start();
+    MUS.nextT = AC.currentTime + 0.08; MUS.step = 0;
   } catch (e) { AC = null; }
 }
-function blip(freq, dur, type, vol, slide) {
+/* first user gesture anywhere unlocks audio so the title screen gets music;
+   initAudio is idempotent and stageShot() neuters it for screenshots */
+addEventListener("pointerdown", () => initAudio());
+addEventListener("keydown", () => initAudio());
+
+/* one oscillator voice; delay is in seconds from now (sample-accurate,
+   replaces the old setTimeout arpeggios) */
+function tone(freq, dur, type, vol, slide, delay, dest, pan) {
   if (!AC || muted) return;
-  const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
-  o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
-  if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
-  g.gain.setValueAtTime(vol || 0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+  const t = AC.currentTime + (delay || 0);
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || "sine";
+  o.frequency.setValueAtTime(Math.max(20, freq), t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, slide), t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol || 0.16), t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  const p = panNode(pan);
+  if (p) { o.connect(g).connect(p).connect(dest || sfxBus); }
+  else o.connect(g).connect(dest || sfxBus);
+  o.start(t); o.stop(t + dur + 0.05);
 }
+function blip(freq, dur, type, vol, slide, delay) { tone(freq, dur, type, vol, slide, delay); }
+/* filtered noise voice; opts: {type, f0, f1, q, delay, pan, dest, attack} */
+function noiseHit(dur, vol, opts) {
+  if (!AC || muted) return;
+  const o = opts || {}, t = AC.currentTime + (o.delay || 0);
+  const src = AC.createBufferSource(); src.buffer = makeNoiseBuf(); src.loop = true;
+  src.playbackRate.value = o.rate || (0.9 + Math.random() * 0.2);
+  const f = AC.createBiquadFilter(); f.type = o.type || "lowpass";
+  f.frequency.setValueAtTime(o.f0 || 900, t);
+  if (o.f1) f.frequency.exponentialRampToValueAtTime(Math.max(30, o.f1), t + dur);
+  f.Q.value = o.q || 0.7;
+  const g = AC.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + (o.attack || 0.006));
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  const p = panNode(o.pan);
+  if (p) { src.connect(f).connect(g).connect(p).connect(o.dest || sfxBus); }
+  else src.connect(f).connect(g).connect(o.dest || sfxBus);
+  src.start(t, Math.random() * 1.4); src.stop(t + dur + 0.05);
+}
+function noiseBurst(dur, vol, f0, f1) {          // legacy signature kept
+  noiseHit(dur, vol, { type: "lowpass", f0: f0 || 900, f1: f1 || 160 });
+}
+/* sidechain-style dip so explosions punch through the music */
+function duckMusic(depth, dur) {
+  if (!AC || !musicDuck) return;
+  const t = AC.currentTime, g = musicDuck.gain;
+  g.cancelScheduledValues(t);
+  g.setValueAtTime(Math.max(0.05, 1 - depth), t);
+  g.setTargetAtTime(1, t + 0.02, (dur || 0.4) / 3);
+}
+const arp = (notes, step, type, vol, dur) =>
+  notes.forEach((f, i) => tone(f, dur || 0.26, type || "triangle", vol || 0.16, null, i * step));
+
 const sfx = {
   ring: combo => { const base = 523 * Math.pow(2, Math.min(combo, 12) / 12);
-    blip(base, 0.22, "sine", 0.2); blip(base * 1.5, 0.3, "sine", 0.14); },
-  star: () => { blip(880, 0.18, "triangle", 0.18, 1320); },
-  hit: () => { blip(140, 0.32, "sawtooth", 0.24, 55); },
-  deliver: () => { [523, 659, 784].forEach((f, i) => setTimeout(() => blip(f, 0.24, "triangle", 0.18), i * 95)); },
-  level: () => { [392, 523, 659, 784].forEach((f, i) => setTimeout(() => blip(f, 0.26, "triangle", 0.17), i * 105)); },
-  near: () => blip(1180, 0.12, "sine", 0.1, 1560),
-  mission: () => { [659, 784, 988, 1319].forEach((f, i) => setTimeout(() => blip(f, 0.26, "triangle", 0.19), i * 90)); },
-  fail: () => { blip(330, 0.3, "triangle", 0.16, 196); },
-  overtake: () => { blip(784, 0.14, "square", 0.08, 1175); setTimeout(() => blip(1175, 0.2, "square", 0.08, 1568), 110); },
-  passed: () => { blip(1175, 0.16, "square", 0.07, 740); },
-  boost: () => blip(196, 0.5, "sawtooth", 0.10, 880),
-  can: () => { blip(1047, 0.14, "triangle", 0.16, 1568); },
-  roll: () => blip(440, 0.45, "sine", 0.14, 1320),
-  drop: () => blip(880, 0.55, "sine", 0.12, 220),
-  bull: () => { [784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => blip(f, 0.3, "triangle", 0.2), i * 85)); },
-  alarm: () => { blip(1568, 0.12, "square", 0.07); setTimeout(() => blip(1568, 0.12, "square", 0.07), 160); },
-  gun: () => blip(920 + Math.random() * 240, 0.055, "square", 0.045, 320),
-  egun: () => blip(620, 0.07, "square", 0.03, 240),
-  coin: n => blip(1180 * Math.pow(2, Math.min(n || 0, 10) / 14), 0.13, "sine", 0.13, 1760),
-  lock: () => blip(1568, 0.09, "sine", 0.12),
-  locked: () => { blip(1976, 0.1, "sine", 0.16); setTimeout(() => blip(1976, 0.14, "sine", 0.16), 110); },
-  launch: () => blip(240, 0.55, "sawtooth", 0.12, 1480),
-  boom: big => { noiseBurst(big ? 0.85 : 0.45, big ? 0.5 : 0.32); blip(big ? 90 : 120, big ? 0.8 : 0.45, "sine", 0.34, 34); },
-  hurt: () => { noiseBurst(0.18, 0.22); blip(220, 0.2, "sawtooth", 0.18, 90); },
-  buy: () => { [880, 1175, 1568].forEach((f, i) => setTimeout(() => blip(f, 0.18, "triangle", 0.16), i * 70)); },
-  fanfare: () => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => setTimeout(() => blip(f, 0.34, "triangle", 0.2), i * 140)); }
+    tone(base, 0.24, "sine", 0.18); tone(base * 1.5, 0.32, "sine", 0.12, null, 0.03);
+    tone(base * 2, 0.2, "triangle", 0.05, null, 0.03); },
+  star: () => { tone(880, 0.2, "triangle", 0.16, 1320); tone(1760, 0.16, "sine", 0.05, null, 0.05); },
+  hit: () => { noiseHit(0.22, 0.26, { f0: 1400, f1: 180 });
+    tone(150, 0.34, "sawtooth", 0.2, 52); tone(74, 0.3, "sine", 0.24, 40); },
+  deliver: () => arp([523, 659, 784], 0.095, "triangle", 0.16, 0.26),
+  level: () => { tone(196, 0.5, "triangle", 0.12); arp([392, 523, 659, 784], 0.105, "triangle", 0.15, 0.28); },
+  near: () => noiseHit(0.34, 0.13, { type: "bandpass", f0: 2400, f1: 500, q: 1.6, attack: 0.07 }),
+  mission: () => { tone(220, 0.55, "triangle", 0.11); arp([659, 784, 988, 1319], 0.09, "triangle", 0.17, 0.28); },
+  fail: () => { tone(330, 0.34, "triangle", 0.15, 196); tone(165, 0.4, "sine", 0.1, 98, 0.06); },
+  overtake: () => { tone(784, 0.15, "square", 0.055, 1175); tone(1175, 0.22, "square", 0.055, 1568, 0.11); },
+  passed: () => tone(1175, 0.18, "square", 0.05, 740),
+  boost: () => { noiseHit(0.65, 0.14, { type: "bandpass", f0: 420, f1: 2100, q: 1.1, attack: 0.1 });
+    tone(196, 0.55, "sawtooth", 0.06, 880); },
+  can: () => { tone(1047, 0.15, "triangle", 0.14, 1568); tone(2093, 0.12, "sine", 0.045, null, 0.06); },
+  roll: () => noiseHit(0.5, 0.12, { type: "bandpass", f0: 600, f1: 1700, q: 1.4, attack: 0.09 }),
+  drop: () => tone(880, 0.55, "sine", 0.1, 220),
+  bull: () => { tone(262, 0.6, "triangle", 0.11); arp([784, 988, 1175, 1568], 0.085, "triangle", 0.18, 0.32); },
+  alarm: () => { for (let i = 0; i < 2; i++) {
+    tone(1568, 0.12, "square", 0.045, null, i * 0.16);
+    tone(784, 0.12, "triangle", 0.05, null, i * 0.16); } },
+  /* cannon: crack + body thump + mechanical click, alternating wing pan,
+     random pitch so sustained fire doesn't machine-gun one sample */
+  gun: () => { gunPanSide = -gunPanSide; const pan = gunPanSide * 0.22, r = 0.92 + Math.random() * 0.16;
+    noiseHit(0.09, 0.20, { type: "bandpass", f0: 1900 * r, f1: 700, q: 0.8, pan });
+    noiseHit(0.05, 0.10, { type: "highpass", f0: 3200, pan });
+    tone(190 * r, 0.09, "sine", 0.20, 68, 0, null, pan);
+    tone(1350 * r, 0.035, "square", 0.028, 420, 0, null, pan); },
+  egun: () => { const pan = (Math.random() - 0.5) * 0.9, r = 0.9 + Math.random() * 0.2;
+    noiseHit(0.07, 0.055, { type: "bandpass", f0: 1250 * r, f1: 520, q: 0.9, pan });
+    tone(150 * r, 0.07, "sine", 0.05, 80, 0, null, pan); },
+  /* hitmarker tick: dry, short, sits above the gun noise; kill = lower double */
+  hitmark: kill => { tone(kill ? 1568 : 2349, 0.055, "sine", 0.075);
+    noiseHit(0.03, 0.05, { type: "highpass", f0: 4200 });
+    if (kill) tone(1175, 0.09, "sine", 0.08, null, 0.055); },
+  /* coin: restrained two-note sparkle, pitch climbs with the chain (capped),
+     every 8th coin in a string earns a third note */
+  coin: n => { const k = Math.min(n || 0, 12), base = 1319 * Math.pow(2, k / 16);
+    tone(base, 0.11, "triangle", 0.085); tone(base * 1.5, 0.16, "sine", 0.07, null, 0.055);
+    if (n && n % 8 === 0) tone(base * 2, 0.22, "sine", 0.08, null, 0.11); },
+  lock: () => tone(1568, 0.085, "sine", 0.10),
+  locked: () => { tone(1976, 0.1, "sine", 0.14); tone(2637, 0.1, "sine", 0.05);
+    tone(1976, 0.16, "sine", 0.14, null, 0.115); },
+  launch: () => { tone(120, 0.22, "sine", 0.30, 46);                       // ignition thump
+    noiseHit(0.85, 0.20, { type: "bandpass", f0: 380, f1: 2600, q: 0.9, attack: 0.05 });
+    tone(220, 0.7, "sawtooth", 0.045, 1240); },
+  /* explosion, layered: sub drop + noise body sweeping down + initial crack
+     + scattered debris ticks; ducks the music so it lands */
+  boom: big => { const d = big ? 1.15 : 0.65;
+    tone(big ? 118 : 132, d, "sine", big ? 0.55 : 0.38, 27);
+    noiseHit(d, big ? 0.5 : 0.34, { f0: big ? 3400 : 2600, f1: 110, attack: 0.004 });
+    noiseHit(0.09, 0.22, { type: "highpass", f0: 2600 });
+    const ticks = big ? 8 : 5;
+    for (let i = 0; i < ticks; i++)
+      noiseHit(0.035, 0.05 + Math.random() * 0.06,
+        { type: "highpass", f0: 3000 + Math.random() * 3000,
+          delay: 0.06 + Math.random() * (big ? 0.65 : 0.35),
+          pan: (Math.random() - 0.5) * 1.2 });
+    duckMusic(big ? 0.55 : 0.35, big ? 0.7 : 0.45); },
+  hurt: () => { noiseHit(0.2, 0.24, { f0: 1800, f1: 240 });
+    tone(220, 0.22, "sawtooth", 0.15, 88); tone(96, 0.26, "sine", 0.26, 44);
+    duckMusic(0.3, 0.35); },
+  buy: () => arp([880, 1175, 1568], 0.07, "triangle", 0.14, 0.2),
+  fanfare: () => { tone(131, 0.9, "triangle", 0.13); tone(262, 0.9, "triangle", 0.08, null, 0.02);
+    arp([523, 659, 784, 1047, 784, 1047], 0.14, "triangle", 0.17, 0.36); }
 };
-let noiseBuf = null;
-function noiseBurst(dur, vol) {
-  if (!AC || muted) return;
-  if (!noiseBuf) { noiseBuf = AC.createBuffer(1, AC.sampleRate * 0.9, AC.sampleRate);
-    const d = noiseBuf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); }
-  const src = AC.createBufferSource(); src.buffer = noiseBuf;
-  const f = AC.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 900;
-  const g = AC.createGain(); g.gain.value = vol;
-  src.connect(f).connect(g).connect(AC.destination); src.start(); src.stop(AC.currentTime + dur);
+
+/* ---------- engine + wind, driven per frame ---------- */
+function updateEngineAudio() {
+  if (!AC || !engGain) return;
+  const t = AC.currentTime, flying = S.mode === "fly";
+  const thr = flying ? clamp01(S.throttle) : 0.16;                 // title = idle
+  const spd = clamp01((S.speed - 30) / 95);
+  const boost = flying && S.boosting ? 1 : 0;
+  const f0 = 44 + thr * 72 + spd * 20 + boost * 13
+           + Math.sin(performance.now() * 0.031) * 1.6;            // idle lope
+  engOsc.frequency.setTargetAtTime(f0, t, 0.07);
+  engOsc2.frequency.setTargetAtTime(f0 * 1.003, t, 0.07);
+  if (engOsc._sub) engOsc._sub.frequency.setTargetAtTime(f0 / 2, t, 0.07);
+  engFilt.frequency.setTargetAtTime(340 + thr * 780 + boost * 520, t, 0.09);
+  engOscGain.gain.setTargetAtTime(0.5 + thr * 0.22, t, 0.1);
+  engSubGain.gain.setTargetAtTime(0.34 - thr * 0.1, t, 0.1);
+  windFilt.frequency.setTargetAtTime(360 + spd * 1150 + boost * 500, t, 0.12);
+  windGain.gain.setTargetAtTime(flying ? 0.05 + spd * 0.30 + boost * 0.14 : 0.05, t, 0.15);
+  const target = S.mode === "over" ? 0.012
+               : flying ? 0.030 + thr * 0.038 + boost * 0.012 : 0.020;
+  engGain.gain.setTargetAtTime(target, t, 0.12);
+}
+
+/* ---------- background music: Am – F – C – G pad loop ----------
+   8th-note lookahead scheduler. Intensity 0..1 (title ~0.35, fly 1) gates
+   bass/arp density and level so the title screen breathes and flight drives,
+   without ever competing with sfx. */
+const MUS = { bpm: 96, step: 0, nextT: 0, intensity: 0.35,
+  chords: [ // root, pad tones, arp pool (A minor pentatonic colour)
+    { root: 110.00, pad: [220.00, 261.63, 329.63], arp: [440.00, 523.25, 659.25, 783.99] },  // Am
+    { root: 87.31,  pad: [174.61, 220.00, 261.63], arp: [349.23, 440.00, 523.25, 698.46] },  // F
+    { root: 130.81, pad: [261.63, 329.63, 392.00], arp: [523.25, 659.25, 783.99, 1046.50] }, // C
+    { root: 98.00,  pad: [196.00, 246.94, 293.66], arp: [392.00, 493.88, 587.33, 783.99] }   // G
+  ],
+  arpPat: [0, 2, 1, 3, 2, 1, 2, 0] };
+function musPad(freq, t, dur, vol) {
+  for (const det of [-6, 5]) {                                     // detuned pair
+    const o = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter();
+    o.type = "triangle"; o.frequency.value = freq; o.detune.value = det;
+    f.type = "lowpass"; f.frequency.value = 1150;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.32);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(f).connect(g).connect(musicBus); o.start(t); o.stop(t + dur + 0.05);
+  }
+}
+function musNote(freq, t, dur, type, vol, echo) {
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(musicBus);
+  if (echo && echoSend) g.connect(echoSend);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+function scheduleMusic() {
+  if (!AC || AC.state !== "running") return;
+  const eighth = 60 / MUS.bpm / 2, bar = eighth * 8;
+  if (MUS.nextT < AC.currentTime - 0.1) { MUS.nextT = AC.currentTime + 0.06; }  // resync after stall
+  while (MUS.nextT < AC.currentTime + 0.28) {
+    const step = MUS.step, t = MUS.nextT, inten = MUS.intensity;
+    const ch = MUS.chords[Math.floor(step / 8) % 4], inBar = step % 8;
+    if (inBar === 0) ch.pad.forEach(f => musPad(f, t, bar * 1.04, 0.030 + inten * 0.014));
+    if (inten > 0.45) {                                            // driving bass 8ths
+      const oct = (inBar === 3 || inBar === 6) ? 2 : 1;
+      musNote(ch.root * oct, t, eighth * 0.92, "triangle", 0.028 + inten * 0.045);
+      if (inBar % 2 === 0) musNote(ch.root / 2, t, eighth * 1.6, "sine", 0.05 * inten);
+    } else if (inBar === 0 || inBar === 4) {                       // title: sparse root
+      musNote(ch.root, t, bar * 0.42, "sine", 0.045);
+    }
+    const density = inten > 0.45 ? 1 : 0.34;                       // arp, gated by intensity
+    if ((inBar * 2654435761 >>> 8) % 100 / 100 < density || inBar === 0) {
+      const f = ch.arp[MUS.arpPat[inBar] % ch.arp.length] * (inten > 0.45 && inBar === 7 ? 2 : 1);
+      musNote(f, t, eighth * 1.7, "sine", 0.016 + inten * 0.026, true);
+    }
+    MUS.step++; MUS.nextT += eighth;
+  }
+}
+/* per-frame audio tick: mute ramp, engine/wind, music intensity + scheduler */
+function updateAudio(dt) {
+  if (!AC) return;
+  if (masterGain) masterGain.gain.setTargetAtTime(muted ? 0 : 0.92, AC.currentTime, 0.03);
+  const target = S.mode === "fly" ? 1 : S.mode === "over" ? 0.3 : 0.35;
+  MUS.intensity += (target - MUS.intensity) * Math.min(1, (dt || 0.016) * 0.55);
+  updateEngineAudio();
+  scheduleMusic();
 }
 
 /* ---------- game state ---------- */
@@ -1926,7 +2156,7 @@ function killEnemy(e) {
   if (S.lockTarget && S.lockTarget.e === e) { S.lockTarget = null; S.locked = false; S.lockT = 0; }
 }
 function damageEnemy(e, dmg, hx, hy, hd) {
-  e.hp -= dmg; e.flash = 0.12; S.hitMark = 0.16; S.shotHits++;
+  e.hp -= dmg; e.flash = 0.12; S.hitMark = 0.16; S.shotHits++; sfx.hitmark(e.hp <= 0);
   for (let i = 0; i < 7; i++) spawnP(hx, hy, -hd, (Math.random() - 0.5) * 18,
     (Math.random() - 0.5) * 18, (Math.random() - 0.5) * 10, 0.4, 2.4, [1.05, 0.8, 0.35, 0.95]);
   if (e.hp <= 0 && !e.dead) killEnemy(e);
@@ -1963,7 +2193,7 @@ function damageBossPart(part, dmg, hx, hy, hd) {
       showMsg("🛡 CORE SHIELDED — DESTROY " + (boss.kind === "blimp" ? "ENGINES" : "TURRETS") + " FIRST!", 1.8);
     }
   }
-  part.hp -= dmg; boss.flash = 0.1; S.hitMark = 0.16; S.shotHits++;
+  part.hp -= dmg; boss.flash = 0.1; S.hitMark = 0.16; S.shotHits++; sfx.hitmark(part.hp <= 0);
   for (let i = 0; i < 8; i++) spawnP(hx, hy, -hd, (Math.random() - 0.5) * 20,
     (Math.random() - 0.5) * 20, (Math.random() - 0.5) * 10, 0.45, 2.8, [1.05, 0.75, 0.3, 0.95]);
   if (part.hp <= 0 && part.alive) {
@@ -2789,10 +3019,6 @@ function update(dt) {
   updateCombat(dt);
   if (S.mode !== "fly") return;
   updateMission(dt);
-  if (engGain && !muted) {
-    engGain.gain.value = 0.028 + S.throttle * 0.035;
-    engOsc.frequency.value = 52 + S.throttle * 74 + Math.sin(S.t * 31) * 2.5;
-  } else if (engGain) engGain.gain.value = 0;
 }
 
 /* ---------- render ---------- */
@@ -3562,6 +3788,7 @@ function frame(ts) {
   const rawDt = (ts - lastTs) / 1000;
   let dt = Math.min(rawDt, 0.05); lastTs = ts;
   perfT += dt;
+  updateAudio(dt);   // v6 audio: engine/wind/music/mute (no-op until initAudio)
   if (S.mode === "fly" && !SHOT) update(dt);
   else if (!SHOT) { // title backdrop: slow scenic drift
     S.dist += dt * 16; S.x = centerX(S.dist) + Math.sin(perfT * 0.24) * 16;
