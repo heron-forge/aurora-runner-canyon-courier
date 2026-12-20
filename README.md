@@ -1,8 +1,17 @@
-# Aurora Runner 3D — Sky Strike Campaign
+# Aurora Runner 3D — Canyon Mail Routes
 
-A true-3D canyon flight-combat game in a single HTML file, built with the native
-WebGL API — zero dependencies, no network requests, works offline by opening
-`game/index.html` in a desktop browser.
+*Hand-painted canyon courier: ride the wind, deliver the mail, outfly the
+rival courier — the wind is the road, and the weapon.*
+
+A true-3D flight game in a single HTML file, built with the native WebGL
+API — zero dependencies, no network requests, works offline by opening
+`game/index.html` in a desktop browser. Its look is its own: toon-banded
+brush washes, ink outlines and hatching, a limited palette per mail route,
+wind made visible as flowing brush-stroke ribbons, postmark rings, stamp
+coins, paper kites and a red scarf. Its play is its own too: open wind-bell
+parcels on the mail road for canyon gifts (paper kite, ink cloud, tailwind
+wings, sun blessing, thunder call, sky aegis, compass, vortex) — the canyon
+favours the trailing courier, and the rival courier plays the same game.
 
 ![Aurora Runner key art](assets/key-art.jpg)
 
@@ -13,11 +22,11 @@ WebGL API — zero dependencies, no network requests, works offline by opening
 
 ## The game
 
-A 5-stage sky-strike campaign. You are the canyon courier turned ace pilot:
-splash pirate drones and gunships, lock on homing missiles, grab coin
-strings, race the rival courier, complete timed missions — then bring down
-the stage boss, a pirate blimp or a flying fortress with shielded core and
-destroyable engine/turret weak points.
+Five mail routes. You are the canyon courier: ride the wind between
+villages, deliver parcels to the striped lighthouses, scatter the storm
+crows, race the rival courier, complete timed missions — then face the
+thief at the end of the route, a blimp or fortress with shielded core and
+destroyable weak points.
 
 | Stage | Setting | Objective | Boss |
 | --- | --- | --- | --- |

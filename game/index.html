@@ -40,7 +40,7 @@
   .tbtn:active{background:rgba(255,170,40,.35);border-color:rgba(255,215,94,.9)}
   #msg{position:absolute;top:25%;left:50%;transform:translateX(-50%);max-width:min(860px,92vw);
     box-sizing:border-box;padding:12px 36px;text-align:center;pointer-events:none;
-    font-size:clamp(15px,2.6vw,27px);font-weight:300;line-height:1.55;color:#fff;
+    font-size:clamp(13px,2.1vw,23px);font-weight:300;line-height:1.4;white-space:nowrap;color:#fff;
     letter-spacing:.28em;text-indent:.28em;text-transform:uppercase;
     border-top:1px solid rgba(255,255,255,.45);border-bottom:1px solid rgba(255,255,255,.45);
     text-shadow:0 2px 18px rgba(0,0,0,.85)}
@@ -3023,7 +3023,7 @@ function useItem() {
     const target = nearestFoeAhead(560);
     IT.projs.push({ kind: "kite", owner: "player", x: S.x, y: S.y - 1, d: S.dist + 6,
                     vx: S.vx * 0.3, vy: 0, vd: S.speed + 70, target, life: 6, t: 0, spin: 0 });
-    showMsg(target ? "PAPER KITE AWAY — IT KNOWS THE WAY!" : "PAPER KITE AWAY!", 1.2); isfx.kite();
+    showMsg(target ? "PAPER KITE AWAY!" : "PAPER KITE AWAY!", 1.2); isfx.kite();
   } else if (id === "ink") {
     IT.traps.push({ x: S.x, y: S.y, d: S.dist - 16, owner: "player", life: 28, ph: Math.random() * TAU });
     showMsg("INK CLOUD LEFT BEHIND!", 1.1); isfx.ink();
@@ -3386,8 +3386,8 @@ const boltMesh = prismGeo([[0.7, 2.6], [-1.1, -0.4], [-0.1, -0.4], [-0.7, -3.2],
 const shieldMesh = (() => { const g = new Geo();   // 晴空护罩 bubble
   g.sphere(0, 0, 0, 1, 1, 1, [0.55, 0.85, 0.95], 14); return g.build(); })();
 const aegisRingMesh = (() => { const g = new Geo();
-  g.torus(9.2, 0.34, 26, 6, [0.62, 0.9, 0.98], 0, 0, 0);
-  g.torus(7.6, 0.22, 22, 5, [0.9, 0.98, 1.0], 0, 0, 1.6);
+  g.torus(5.4, 0.20, 26, 6, [0.62, 0.9, 0.98], 0, 0, 0);
+  g.torus(4.4, 0.14, 22, 5, [0.9, 0.98, 1.0], 0, 0, 1.6);
   return g.build(); })();
 const compassMesh = (() => {         // 罗盘磁石: brass ring + needle rose
   const g = new Geo();
@@ -3635,7 +3635,7 @@ function stageItemShot() {
   Object.assign(S, { score: 7240, kills: 4, coinsRun: 26, combo: 8, rings: 10, t: 104, nitro: 64 });
   SAVE.coins = 468;
   mission = { type: "items", label: "USE 2 PARCEL GIFTS (C)", need: 2, time: 34, reward: 500, base: 3, prog: 1 };
-  showMsg("PAPER KITE AWAY — IT KNOWS THE WAY!", 5); S.msgT = 5;
+  showMsg("PAPER KITE AWAY!", 5); S.msgT = 5;
   camLag.x = S.x; camLag.y = S.y; camLag.bank = S.bank;
   document.getElementById("title").style.display = "none";
 }
