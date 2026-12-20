@@ -14,13 +14,22 @@
   #cargoChip{top:92px;left:16px;font-size:14px;font-weight:600;color:#bfe3ff}
   #comboChip{top:14px;left:50%;transform:translateX(-50%);font-size:19px;color:#ffb347}
   #ringsChip{top:14px;right:16px;font-size:17px}
+  #missionChip{top:56px;left:50%;transform:translateX(-50%);font-size:15px;color:#ffe9a8;white-space:nowrap}
+  #missionChip b{color:#ffd75e} #missionChip .mt{color:#ff9a7a}
+  #raceChip{top:56px;right:16px;font-size:15px;color:#9be7ff}
+  #nitroFill{background:linear-gradient(90deg,#37c8ff,#b18cff)}
+  .tbtn{position:absolute;right:18px;width:76px;height:76px;border-radius:50%;border:2px solid rgba(255,255,255,.4);
+    background:rgba(10,16,38,.55);color:#fff;font-weight:900;font-size:13px;letter-spacing:.05em;z-index:5;
+    backdrop-filter:blur(3px);touch-action:none;-webkit-tap-highlight-color:transparent}
+  .tbtn:active{background:rgba(255,170,40,.65)}
+  #btnBoost{bottom:212px} #btnDrop{bottom:128px;right:104px} #btnRoll{bottom:128px}
   #msg{position:absolute;top:17%;left:50%;transform:translateX(-50%);font-size:44px;font-weight:900;color:#fff;text-shadow:0 3px 0 rgba(146,64,0,.85),0 6px 22px rgba(0,0,0,.65);letter-spacing:.01em;pointer-events:none;white-space:nowrap}
   #stall{position:absolute;top:30%;left:50%;transform:translateX(-50%);font-size:34px;font-weight:900;color:#ff4747;text-shadow:0 2px 14px rgba(0,0,0,.8);display:none;letter-spacing:.14em}
   #panel{position:absolute;overflow:hidden;left:0;right:0;bottom:0;height:118px;background:linear-gradient(180deg,rgba(6,10,24,.72),rgba(4,6,16,.92));border-top:1px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:space-between;padding:0 26px;box-sizing:border-box;color:#dfe9ff}
   .gauge{text-align:center}
   .gauge canvas{display:block;width:84px;height:84px} #compass{width:300px !important;height:92px !important}
   #bars{width:300px;font-size:11px;font-weight:700;letter-spacing:.12em}
-  .bar{height:11px;border-radius:6px;background:rgba(255,255,255,.14);margin:3px 0 7px;overflow:hidden}
+  .bar{height:8px;border-radius:6px;background:rgba(255,255,255,.14);margin:2px 0 4px;overflow:hidden}
   .bar>div{height:100%;border-radius:6px}
   #thrFill{background:linear-gradient(90deg,#ff9a3c,#ffd75e)}
   #hullFill{background:linear-gradient(90deg,#2ee66b,#a6ffb8)}
@@ -44,6 +53,11 @@
 <div class="chip" id="cargoChip">▣ CARGO ×1&nbsp;&nbsp;DELIVERED 0</div>
 <div class="chip" id="comboChip">COMBO ×1</div>
 <div class="chip" id="ringsChip">RINGS 0&nbsp;&nbsp;LEVEL 1</div>
+<div class="chip" id="missionChip">🎯 MISSION</div>
+<div class="chip" id="raceChip">🏁 POS 2/2</div>
+<button class="tbtn" id="btnBoost">🔥<br>BOOST</button>
+<button class="tbtn" id="btnDrop">📦<br>DROP</button>
+<button class="tbtn" id="btnRoll">🌀<br>ROLL</button>
 <div id="msg"></div>
 <div id="stall">⚠ STALL</div>
 <div id="panel">
@@ -52,6 +66,7 @@
   <div class="gauge"><canvas id="compass" width="300" height="92"></canvas></div>
   <div id="bars">
     THROTTLE<div class="bar"><div id="thrFill" style="width:65%"></div></div>
+    NITRO<div class="bar"><div id="nitroFill" style="width:50%"></div></div>
     HULL<div class="bar"><div id="hullFill" style="width:100%"></div></div>
     <div id="windLine">HDG 350°&nbsp;&nbsp;WIND → 5 m/s</div>
   </div>
@@ -60,10 +75,10 @@
   <div id="card">
     <h1>AURORA RUNNER 3D</h1>
     <h2>CANYON COURIER</h2>
-    <p>Thread the golden rings, dodge the rock spires, grab repair stars,<br>
-    and skim the runways low to deliver your cargo.</p>
-    <p><span class="keys">←→↑↓ / WASD</span> steer &nbsp;·&nbsp; <span class="keys">R / F</span> throttle &nbsp;·&nbsp; <span class="keys">M</span> mute<br>
-    Mouse / touch drag also flies. Every 8 rings: level up, faster, tighter.</p>
+    <p>Race the rival courier, complete missions, thread rings and rock gates,<br>
+    grab nitro, barrel-roll past danger, and drop cargo on the bullseye!</p>
+    <p><span class="keys">←→↑↓ / WASD</span> steer &nbsp;·&nbsp; <span class="keys">SHIFT</span> nitro boost &nbsp;·&nbsp; <span class="keys">SPACE</span> drop cargo<br>
+    <span class="keys">double-tap ←/→</span> barrel roll &nbsp;·&nbsp; <span class="keys">R / F</span> throttle &nbsp;·&nbsp; drag to steer on touch</p>
     <p id="best"></p>
     <button id="takeoff">✈ TAKE OFF</button>
   </div>
@@ -290,7 +305,7 @@ Geo.prototype.build = function () {
 };
 function freeMesh(m) { if (!m) return; gl.deleteBuffer(m.pos); gl.deleteBuffer(m.nor); gl.deleteBuffer(m.col); }
 
-let VP = mIdent(), VIEW = mIdent(), CAM = [0, 10, 20];
+let VP = mIdent(), VIEW = mIdent(), CAM = [0, 10, 20], FOGMUL = 1;
 function drawMesh(mesh, model, opt) {
   opt = opt || {};
   gl.useProgram(MESH.p);
@@ -299,7 +314,7 @@ function drawMesh(mesh, model, opt) {
   gl.uniformMatrix4fv(u.uModel, false, model);
   gl.uniform3fv(u.uSun, SUN); gl.uniform3fv(u.uSunCol, P.sunCol);
   gl.uniform1f(u.uAmb, P.amb); gl.uniform1f(u.uDiff, P.diff);
-  gl.uniform3fv(u.uFog, P.fog); gl.uniform1f(u.uFogD, P.fogD);
+  gl.uniform3fv(u.uFog, P.fog); gl.uniform1f(u.uFogD, P.fogD * FOGMUL);
   gl.uniform1f(u.uEmissive, opt.emissive || 0);
   gl.uniform1f(u.uAlpha, opt.alpha === undefined ? 1 : opt.alpha);
   gl.uniform1f(u.uTime, perfT); gl.uniform1f(u.uSparkle, opt.sparkle || 0);
@@ -479,9 +494,11 @@ const ridgeFar = ridgeMesh(7, 330, SCENE === "night" ? [0.10,0.13,0.26] : SCENE 
 const ridgeNear = ridgeMesh(23, 210, SCENE === "night" ? [0.07,0.09,0.19] : SCENE === "day" ? [0.36,0.50,0.68] : [0.30,0.20,0.38]);
 
 /* ---------- plane ---------- */
-function buildPlane() {
+function buildPlane(scheme) {
   const g = new Geo();
-  const orange = [1.0, 0.50, 0.16], cream = [1.0, 0.97, 0.91], navy = [0.12, 0.20, 0.52];
+  const orange = scheme ? scheme[0] : [1.0, 0.50, 0.16],
+        cream = scheme ? scheme[1] : [1.0, 0.97, 0.91],
+        navy = scheme ? scheme[2] : [0.12, 0.20, 0.52];
   g.cyl(0, 0, 2.7, 0.66, 1.24, 3.6, 14, cream, 'z');          // nose→cabin (toward -z)
   g.cyl(0, 0, -0.9, 1.24, 0.5, 4.8, 14, cream, 'z');          // cabin→tail
   g.cyl(0, 0.06, 2.85, 0.70, 0.70, 0.55, 14, orange, 'z');    // cowling ring
@@ -508,6 +525,7 @@ function buildPlane() {
   return g.build();
 }
 const planeMesh = buildPlane();
+const rivalMesh = buildPlane([[0.10, 0.78, 0.80], [0.92, 0.98, 1.0], [0.48, 0.20, 0.78]]);
 function buildProp() {
   const g = new Geo();
   g.box(0, 0, 0, 0.34, 5.6, 0.1, [0.16, 0.13, 0.12]);
@@ -533,6 +551,46 @@ const starMesh = (() => { const g = new Geo();
   g.sphere(0, 0, 0, 1.5, 1.5, 1.5, [0.45, 0.85, 1.0], 10);
   g.cone(0, 1.2, 0, 0.8, 2.4, 6, [0.6, 0.92, 1.0]);
   g.cone(0, -3.4, 0, 0.8, 2.2, 6, [0.6, 0.92, 1.0]);
+  return g.build(); })();
+
+const canMesh = (() => { const g = new Geo();
+  g.cyl(0, 0, 0, 1.15, 1.15, 3.4, 12, [1.0, 0.55, 0.10], 'y');
+  g.cyl(0, 1.85, 0, 0.62, 0.62, 0.5, 10, [0.25, 0.28, 0.34], 'y');
+  g.cyl(0, 0.2, 0, 1.22, 1.22, 0.7, 12, [0.20, 0.75, 1.0], 'y');
+  g.box(0, -0.9, 0, 2.5, 0.5, 0.4, [1.0, 0.85, 0.25]);
+  return g.build(); })();
+const balloonMesh = (() => { const g = new Geo();
+  g.sphere(0, 4.6, 0, 5.2, 6.0, 5.2, [0.92, 0.30, 0.34], 14);
+  g.sphere(0, 4.6, 0, 5.35, 3.4, 5.35, [1.0, 0.82, 0.30], 14);
+  g.sphere(0, 7.6, 0, 3.4, 2.6, 3.4, [0.98, 0.96, 0.92], 12);
+  g.box(0, -3.4, 0, 2.6, 2.2, 2.6, [0.55, 0.38, 0.22]);
+  for (const sx of [-1.2, 1.2]) for (const sz of [-1.2, 1.2])
+    g.box(sx, -0.6, sz, 0.16, 3.6, 0.16, [0.3, 0.24, 0.18]);
+  return g.build(); })();
+const gateMesh = (() => { const g = new Geo();
+  // rock arch: two pillars + lintel, opening ~34 wide x 44 tall, base at y=0
+  g.box(-21, 24, 0, 13, 52, 15, P.rock[0]);
+  g.box(21, 24, 0, 13, 52, 15, P.rock[1]);
+  g.box(0, 52, 0, 56, 13, 16, P.rock[2]);
+  g.cone(-21, 50, 0, 8, 15, 8, P.rock[1]);
+  g.cone(21, 50, 0, 8, 15, 8, P.rock[0]);
+  g.cone(0, 58, 0, 7, 12, 8, P.rock[0]);
+  g.box(-14.2, 24, 0, 1.4, 46, 15.6, [1.0, 0.72, 0.18]);  // glowing inner edges
+  g.box(14.2, 24, 0, 1.4, 46, 15.6, [1.0, 0.72, 0.18]);
+  g.box(0, 45.2, 0, 30, 1.4, 15.6, [1.0, 0.72, 0.18]);
+  return g.build(); })();
+const crateMesh = (() => { const g = new Geo();
+  g.box(0, 0, 0, 2.4, 2.0, 2.4, [0.72, 0.52, 0.30]);
+  g.box(0, 0, 0, 2.55, 0.5, 2.55, [0.45, 0.30, 0.16]);
+  g.box(0, 1.35, 0, 1.7, 0.7, 1.7, [0.92, 0.35, 0.28]);
+  return g.build(); })();
+const targetMesh = (() => { const g = new Geo();
+  g.torus(1, 0.045, 40, 8, [1.0, 0.30, 0.24]);
+  return g.build(); })();
+const birdMesh = (() => { const g = new Geo();
+  g.cone(0, 0, 0, 0.5, 2.2, 6, [0.16, 0.16, 0.22]);
+  g.box(-1.6, 0.25, 0, 3.0, 0.14, 0.9, [0.20, 0.20, 0.28]);
+  g.box(1.6, 0.25, 0, 3.0, 0.14, 0.9, [0.20, 0.20, 0.28]);
   return g.build(); })();
 
 /* ---------- sprites & particles ---------- */
@@ -632,7 +690,17 @@ const sfx = {
   hit: () => { blip(140, 0.32, "sawtooth", 0.24, 55); },
   deliver: () => { [523, 659, 784].forEach((f, i) => setTimeout(() => blip(f, 0.24, "triangle", 0.18), i * 95)); },
   level: () => { [392, 523, 659, 784].forEach((f, i) => setTimeout(() => blip(f, 0.26, "triangle", 0.17), i * 105)); },
-  near: () => blip(1180, 0.12, "sine", 0.1, 1560)
+  near: () => blip(1180, 0.12, "sine", 0.1, 1560),
+  mission: () => { [659, 784, 988, 1319].forEach((f, i) => setTimeout(() => blip(f, 0.26, "triangle", 0.19), i * 90)); },
+  fail: () => { blip(330, 0.3, "triangle", 0.16, 196); },
+  overtake: () => { blip(784, 0.14, "square", 0.08, 1175); setTimeout(() => blip(1175, 0.2, "square", 0.08, 1568), 110); },
+  passed: () => { blip(1175, 0.16, "square", 0.07, 740); },
+  boost: () => blip(196, 0.5, "sawtooth", 0.10, 880),
+  can: () => { blip(1047, 0.14, "triangle", 0.16, 1568); },
+  roll: () => blip(440, 0.45, "sine", 0.14, 1320),
+  drop: () => blip(880, 0.55, "sine", 0.12, 220),
+  bull: () => { [784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => blip(f, 0.3, "triangle", 0.2), i * 85)); },
+  alarm: () => { blip(1568, 0.12, "square", 0.07); setTimeout(() => blip(1568, 0.12, "square", 0.07), 160); }
 };
 
 /* ---------- game state ---------- */
@@ -640,9 +708,17 @@ const S = {
   mode: "title", t: 0, dist: 0, x: 0, y: 42, vx: 0, vy: 0, bank: 0, pitch: 0,
   speed: 62, throttle: 0.65, hull: 100, score: 0, combo: 1, rings: 0, level: 1,
   delivered: 0, cargo: 1, wind: 5, stall: false, shake: 0, msgT: 0,
+  nitro: 55, boosting: false, rollT: 0, rollDir: 1, rollCd: 0, invuln: 0,
+  nearCount: 0, gateCount: 0, dropCount: 0, bullCount: 0, overtakeCount: 0,
+  bestCombo: 1, lowTime: 0, missionsDone: 0, missionsFailed: 0, cargoT: 0,
+  dropAcc: [], storm: 0, pos: 2,
   best: parseInt(localStorage.getItem("aurora3d_best") || "0", 10)
 };
-let rings = [], spires = [], stars = [], nextRing = 260, nextSpire = 420, nextStar = 700;
+const rival = { dist: 130, x: 0, y: 46, bank: 0, speed: 66, phase: 0 };
+let mission = null, missionGap = 0, missionSeq = 0;
+let rings = [], spires = [], stars = [], cans = [], balloons = [], gates = [], drops = [], birds = [];
+let nextRing = 260, nextSpire = 420, nextStar = 700, nextCan = 480, nextBalloon = 1050, nextGate = 1500, nextBird = 800;
+const targetAt = seg => ({ d: seg * 4000 + 750, x: centerX(seg * 4000 + 750) });
 let spawnR = rng(20261220);
 let lastRunwaySeg = -1;
 function ringRadius() { return Math.max(10, 17 - S.level * 0.8); }
@@ -664,18 +740,127 @@ function spawnAhead() {
     stars.push({ d: nextStar, x: centerX(nextStar) + (R() - 0.5) * 56, y: 24 + R() * 42, done: false });
     nextStar += 620 + R() * 420;
   }
+  while (nextCan < S.dist + 1150) {
+    cans.push({ d: nextCan, x: centerX(nextCan) + (R() - 0.5) * 58, y: 22 + R() * 40, done: false });
+    nextCan += 430 + R() * 330;
+  }
+  while (nextBalloon < S.dist + 1150) {
+    balloons.push({ d: nextBalloon, x: centerX(nextBalloon) + (R() - 0.5) * 66,
+                    y: 34 + R() * 34, drift: (R() - 0.5) * 5, hit: false, ph: R() * TAU });
+    nextBalloon += 850 + R() * 650;
+  }
+  while (nextGate < S.dist + 1300) {
+    gates.push({ d: nextGate, x: centerX(nextGate) + (R() - 0.5) * 30, done: false, hit: false });
+    nextGate += 1250 + R() * 550;
+  }
+  while (nextBird < S.dist + 1150) {
+    const bx = centerX(nextBird) + (R() < 0.5 ? -58 : 58);
+    for (let i = 0; i < 7; i++)
+      birds.push({ d: nextBird + (R() - 0.5) * 26, x: bx + (R() - 0.5) * 18,
+                   y: 40 + R() * 22, vx: (bx < centerX(nextBird) ? 1 : -1) * (9 + R() * 5), ph: R() * TAU });
+    nextBird += 950 + R() * 700;
+  }
   rings = rings.filter(r => r.d > S.dist - 60);
   spires = spires.filter(s => s.d > S.dist - 60);
   stars = stars.filter(s => s.d > S.dist - 60);
+  cans = cans.filter(c => c.d > S.dist - 60);
+  balloons = balloons.filter(b => b.d > S.dist - 80);
+  gates = gates.filter(g => g.d > S.dist - 60);
+  birds = birds.filter(b => b.d > S.dist - 80);
+}
+
+/* ---------- missions ---------- */
+const MISSION_TYPES = ["race", "rings", "drop", "near", "combo", "gate", "low", "rings", "race", "drop"];
+function newMission() {
+  const type = MISSION_TYPES[missionSeq % MISSION_TYPES.length]; missionSeq++;
+  const lv = S.level;
+  const defs = {
+    race:  { label: "🏁 OVERTAKE THE RIVAL!", need: 1, time: 40, reward: 500, base: S.overtakeCount },
+    rings: { label: "◎ THREAD " + (3 + Math.min(3, lv)) + " RINGS", need: 3 + Math.min(3, lv), time: 42, reward: 450, base: S.rings },
+    drop:  { label: "📦 DROP CARGO ON TARGET (SPACE)", need: 1, time: 55, reward: 550, base: S.dropCount },
+    near:  { label: "⚡ " + (2 + Math.min(2, lv)) + " NEAR MISSES", need: 2 + Math.min(2, lv), time: 48, reward: 500, base: S.nearCount },
+    combo: { label: "🔥 REACH COMBO ×" + Math.min(12, 5 + Math.round(lv * 1.5)), need: Math.min(12, 5 + Math.round(lv * 1.5)), time: 50, reward: 600, base: 0 },
+    gate:  { label: "⛩ THREAD THE ROCK GATE", need: 1, time: 55, reward: 550, base: S.gateCount },
+    low:   { label: "🌊 LOW CANYON RUN: 12s UNDER 90m", need: 12, time: 40, reward: 500, base: S.lowTime }
+  };
+  const d = defs[type];
+  mission = { type, label: d.label, need: d.need, time: d.time, reward: d.reward, base: d.base, prog: 0 };
+  showMsg("🎯 " + d.label.replace(/^[^ ]+ /, ""), 2.0);
+  sfx.alarm();
+}
+function missionProg() {
+  if (!mission) return 0;
+  switch (mission.type) {
+    case "race": return S.overtakeCount - mission.base;
+    case "rings": return S.rings - mission.base;
+    case "drop": return S.dropCount - mission.base;
+    case "near": return S.nearCount - mission.base;
+    case "combo": return S.combo;
+    case "gate": return S.gateCount - mission.base;
+    case "low": return S.lowTime - mission.base;
+  }
+  return 0;
+}
+function updateMission(dt) {
+  if (!mission) {
+    missionGap -= dt;
+    if (missionGap <= 0) newMission();
+    return;
+  }
+  mission.time -= dt;
+  mission.prog = missionProg();
+  if (mission.prog >= mission.need) {
+    S.score += mission.reward; S.missionsDone++;
+    S.nitro = Math.min(100, S.nitro + 35);
+    S.hull = Math.min(100, S.hull + 6);
+    showMsg("🎯 MISSION COMPLETE! +" + mission.reward, 2.0);
+    sfx.mission();
+    for (let i = 0; i < 70; i++) { const a = Math.random() * TAU;
+      spawnP(S.x + Math.cos(a) * 9, S.y + Math.sin(a) * 7, -S.dist - 6,
+             Math.cos(a) * 13, Math.sin(a) * 13 + 4, 6, 1.15, 2.6,
+             [[1,0.8,0.25],[0.4,0.9,1],[1,0.45,0.7],[0.55,1,0.6]][i % 4]); }
+    mission = null; missionGap = 2.2;
+  } else if (mission.time <= 0) {
+    S.missionsFailed++; S.combo = 1;
+    showMsg("🎯 MISSION FAILED", 1.6);
+    sfx.fail();
+    mission = null; missionGap = 2.2;
+  }
+}
+function doRoll(dir) {
+  if (S.mode !== "fly" || S.rollT > 0 || S.rollCd > 0) return;
+  S.rollT = 0.72; S.rollDir = dir; S.rollCd = 1.6; S.invuln = Math.max(S.invuln, 0.85);
+  S.score += 40; showMsg("🌀 BARREL ROLL! +40", 1.0); sfx.roll();
+}
+function doDrop() {
+  if (S.mode !== "fly" || S.cargo <= 0) return;
+  S.cargo = 0; S.cargoT = 7;
+  drops.push({ x: S.x, y: S.y - 2, d: S.dist + 2, vx: S.vx * 0.55, vy: -2, vd: S.speed * 0.92, landed: false, chute: 0 });
+  showMsg("📦 CARGO AWAY!", 1.0); sfx.drop();
 }
 const keys = {};
-let pointer = null;
+let pointer = null, lastTapL = 0, lastTapR = 0, touchBoost = false;
 addEventListener("keydown", e => {
-  keys[e.code] = true;
   if (["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Space"].includes(e.code)) e.preventDefault();
+  if (!keys[e.code]) {
+    const now = performance.now();
+    if (e.code === "ArrowLeft" || e.code === "KeyA") { if (now - lastTapL < 320) doRoll(-1); lastTapL = now; }
+    if (e.code === "ArrowRight" || e.code === "KeyD") { if (now - lastTapR < 320) doRoll(1); lastTapR = now; }
+    if (e.code === "Space" && S.mode === "fly") doDrop();
+    if (e.code === "KeyQ") doRoll(-1);
+    if (e.code === "KeyE") doRoll(1);
+  }
+  keys[e.code] = true;
   if (e.code === "KeyM") { muted = !muted; showMsg(muted ? "MUTED" : "SOUND ON", 1); }
-  if ((e.code === "Enter" || e.code === "Space") && S.mode !== "fly") startGame();
+  if (e.code === "Enter" && S.mode !== "fly") startGame();
+  if (e.code === "Space" && S.mode !== "fly") startGame();
 });
+const bindBtn = (id, down, up) => { const el = document.getElementById(id);
+  el.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); down(); });
+  if (up) { el.addEventListener("pointerup", up); el.addEventListener("pointerleave", up); el.addEventListener("pointercancel", up); } };
+bindBtn("btnBoost", () => touchBoost = true, () => touchBoost = false);
+bindBtn("btnDrop", () => doDrop());
+bindBtn("btnRoll", () => doRoll(S.bank >= 0 ? 1 : -1));
 addEventListener("keyup", e => keys[e.code] = false);
 canvas.addEventListener("pointerdown", e => pointer = { x: e.clientX, y: e.clientY });
 addEventListener("pointermove", e => { if (pointer) { pointer.dx = e.clientX - pointer.x; pointer.dy = e.clientY - pointer.y; } });
@@ -686,21 +871,33 @@ function showMsg(txt, dur) {
 }
 function startGame() {
   initAudio(); if (AC && AC.state === "suspended") AC.resume();
-  Object.assign(S, { mode: "fly", t: 0, dist: 0, x: centerX(0), y: 42, vx: 0, vy: 0,
+  Object.assign(S, { mode: "fly", t: 0, dist: 0, x: centerX(0), y: 42, vx: 0, vy: 0, bank: 0, pitch: 0,
     speed: 62, throttle: 0.65, hull: 100, score: 0, combo: 1, rings: 0, level: 1,
-    delivered: 0, cargo: 1, shake: 0 });
-  rings = []; spires = []; stars = []; particles.length = 0;
-  nextRing = 260; nextSpire = 460; nextStar = 760; lastRunwaySeg = -1; spawnR = rng(20261220);
+    delivered: 0, cargo: 1, shake: 0, nitro: 55, boosting: false, rollT: 0, rollCd: 0, invuln: 0,
+    nearCount: 0, gateCount: 0, dropCount: 0, bullCount: 0, overtakeCount: 0,
+    bestCombo: 1, lowTime: 0, missionsDone: 0, missionsFailed: 0, cargoT: 0, dropAcc: [], storm: 0, pos: 2 });
+  rings = []; spires = []; stars = []; cans = []; balloons = []; gates = []; drops = []; birds = [];
+  particles.length = 0;
+  nextRing = 260; nextSpire = 460; nextStar = 760; nextCan = 430; nextBalloon = 1050;
+  nextGate = 1450; nextBird = 800; lastRunwaySeg = -1; spawnR = rng(20261220);
+  Object.assign(rival, { dist: 130, x: centerX(130) + 14, y: 46, bank: 0, speed: 66, phase: 0 });
+  mission = null; missionGap = 0.6; missionSeq = 0;
   spawnAhead();
   document.getElementById("title").style.display = "none";
-  showMsg("DELIVER THE CARGO!", 1.8);
+  showMsg("🏁 RACE THE RIVAL!", 1.8);
 }
 function gameOver() {
   S.mode = "over";
   if (S.score > S.best) { S.best = S.score; localStorage.setItem("aurora3d_best", String(S.best)); }
+  const acc = S.dropAcc.length ? Math.round(S.dropAcc.reduce((a, b) => a + b, 0) / S.dropAcc.length) : null;
+  const grade = S.score >= 16000 ? "S" : S.score >= 10000 ? "A" : S.score >= 5500 ? "B" : "C";
   const card = document.getElementById("card");
-  card.innerHTML = "<h1>FLIGHT OVER</h1><h2>CANYON COURIER</h2>" +
-    "<p>Score <b>" + S.score + "</b> · Rings " + S.rings + " · Delivered " + S.delivered +
+  card.innerHTML = "<h1>FLIGHT OVER</h1><h2>CANYON COURIER · GRADE " + grade + "</h2>" +
+    "<p>Score <b>" + S.score + "</b> · Rings " + S.rings + " · Best combo ×" + S.bestCombo +
+    "<br>🎯 Missions " + S.missionsDone + " done / " + S.missionsFailed + " failed" +
+    " · 🏁 Overtakes " + S.overtakeCount +
+    "<br>📦 Delivered " + S.delivered + " · Bullseyes " + S.bullCount +
+    (acc !== null ? " · Drop accuracy " + acc + "%" : "") +
     "<br>Distance " + (Math.max(0, S.dist) / 1000).toFixed(1) + " km · Level " + S.level +
     "<br><span id='best'>Best " + S.best + "</span></p>" +
     "<button id='takeoff'>✈ FLY AGAIN</button>";
@@ -723,6 +920,10 @@ function autopilot(dt) {
       tx = s.x + (S.x >= s.x ? 34 : -34); ty = Math.max(ty, Math.min(s.h + 20, 78));
     }
   }
+  const can = cans.find(c => !c.done && c.d > S.dist + 30 && c.d < S.dist + 420);
+  if (can && S.nitro < 45 && (!target || can.d < target.d)) { tx = can.x; ty = can.y; }
+  const gate = gates.find(g => !g.done && g.d > S.dist + 30 && g.d < S.dist + 520);
+  if (gate && (!target || gate.d < target.d + 60)) { tx = gate.x; ty = 30; }
   const steerX = clamp((tx - S.x) * 0.032, -0.82, 0.82);
   const steerY = clamp((ty - S.y) * 0.05, -1, 1);
   return { steerX, steerY };
@@ -744,10 +945,25 @@ function update(dt) {
     if (keys.KeyF) S.throttle = clamp(S.throttle - dt * 0.55, 0.12, 1);
   }
   S.wind = 5 + Math.sin(S.t * 0.23) * 3.5 + S.level * 0.5;
-  const targetSpeed = 34 + S.throttle * 58 + S.level * 2.2;
+  // storm zones every ~2.6 km: turbulence + thick fog
+  const stormLocal = S.dist % 2600;
+  S.storm = (S.dist > 1800 && stormLocal > 2050) ? clamp((stormLocal - 2050) / 120, 0, 1) * clamp((2600 - stormLocal) / 120, 0, 1) : 0;
+  if (S.storm > 0.5 && Math.random() < dt * 0.5) sfx.alarm();
+  const wantBoost = (keys.ShiftLeft || keys.ShiftRight || touchBoost ||
+                     ((DEMO || SHOT) && rival.dist > S.dist + 25 && rival.dist < S.dist + 320)) && S.nitro > 1;
+  if (wantBoost && !S.boosting) sfx.boost();
+  S.boosting = !!wantBoost;
+  if (S.boosting) S.nitro = Math.max(0, S.nitro - dt * 26);
+  S.rollCd = Math.max(0, S.rollCd - dt);
+  S.invuln = Math.max(0, S.invuln - dt);
+  if (S.rollT > 0) S.rollT = Math.max(0, S.rollT - dt);
+  if (S.cargo <= 0 && S.cargoT > 0) { S.cargoT -= dt; if (S.cargoT <= 0) { S.cargo = 1; showMsg("📦 CARGO RELOADED", 0.9); } }
+  if (S.y < 28) S.lowTime += dt;
+  S.bestCombo = Math.max(S.bestCombo, S.combo);
+  const targetSpeed = 34 + S.throttle * 58 + S.level * 2.2 + (S.boosting ? 40 : 0);
   S.speed += (targetSpeed - S.speed) * Math.min(1, dt * 0.9);
   S.stall = S.speed < 46;
-  S.vx += (steerX * 46 + S.wind * 0.55 - S.vx) * Math.min(1, dt * 2.6);
+  S.vx += (steerX * 46 + S.wind * 0.55 + S.storm * Math.sin(S.t * 7.3) * 17 - S.vx) * Math.min(1, dt * 2.6);
   S.vy += (steerY * 30 - S.vy) * Math.min(1, dt * 2.8);
   if (S.stall) S.vy -= 26 * dt;
   S.x += S.vx * dt; S.y += S.vy * dt;
@@ -767,6 +983,10 @@ function update(dt) {
            -S.vx * 0.12, -0.35, 11, 1.35, 1.1, [0.94, 0.96, 1.0, 0.42]);
   if (Math.random() < 0.45)
     spawnP(S.x, S.y - 0.5, wz + 5.5, 0, -0.8, 14, 0.45, 1.15, [1.0, 0.66, 0.34]);
+  if (S.boosting) for (let i = 0; i < 4; i++)
+    spawnP(S.x + (Math.random() - 0.5) * 1.6, S.y - 0.4 + (Math.random() - 0.5) * 1.2, wz + 5.8,
+           (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, 30 + Math.random() * 14,
+           0.5, 2.6, i % 2 ? [0.35, 0.75, 1.0, 0.85] : [1.0, 0.62, 0.18, 0.9]);
   // rings
   for (const r of rings) {
     if (r.done || prevDist >= r.d || S.dist < r.d) continue;
@@ -804,14 +1024,14 @@ function update(dt) {
     const dz = s.d - S.dist;
     if (dz < -8 || dz > 8 || s.hit) continue;
     const dx = Math.abs(S.x - s.x);
-    if (dx < s.w && S.y < s.h) {
+    if (dx < s.w && S.y < s.h && S.invuln <= 0) {
       s.hit = true; S.hull -= 26; S.combo = 1; S.shake = 1;
       showMsg("HULL BREACH! -26", 1.3); sfx.hit();
       for (let i = 0; i < 34; i++) spawnP(S.x, S.y, -S.dist, (Math.random()-0.5)*22,
         (Math.random()-0.5)*22, 8, 0.8, 3.4, [1.0, 0.45, 0.2]);
       if (S.hull <= 0) { S.hull = 0; gameOver(); return; }
     } else if (!s.near && dz < 2 && dx < s.w + 9 && S.y < s.h + 6) {
-      s.near = true; S.score += 50; showMsg("Near miss! +50", 1.0); sfx.near();
+      s.near = true; S.nearCount++; S.score += 50; showMsg("Near miss! +50", 1.0); sfx.near();
     }
   }
   // ground scrape
@@ -825,15 +1045,112 @@ function update(dt) {
   }
   // runway delivery: every 4000 m, strip from +520 to +980
   const seg = Math.floor(S.dist / 4000), local = S.dist - seg * 4000;
-  if (S.cargo > 0 && local > 520 && local < 980 && seg !== lastRunwaySeg &&
+  if (local > 520 && local < 980 && seg !== lastRunwaySeg &&
       S.y < 17 && Math.abs(S.x - centerX(S.dist)) < 17) {
-    lastRunwaySeg = seg; S.delivered++; S.cargo = 0;
-    S.score += 300; S.hull = Math.min(100, S.hull + 8);
-    showMsg("DELIVERED! +300", 1.7); sfx.deliver();
-    setTimeout(() => { S.cargo = 1; }, 6000);
+    lastRunwaySeg = seg;
+    S.score += 150; S.hull = Math.min(100, S.hull + 4);
+    showMsg("LOW PASS! +150 — DROP ON 🎯", 1.5); sfx.deliver();
     for (let i = 0; i < 40; i++) spawnP(S.x, S.y - 2, -S.dist, (Math.random()-0.5)*18,
       Math.random()*9, 6, 1.0, 3.2, [0.5, 1.0, 0.65]);
   }
+  /* ----- rival racer (rubber-band) ----- */
+  const gap = rival.dist - S.dist;
+  const rivalTarget = 63 + S.level * 2.2 + clamp(-gap * 0.10, -20, 38) + Math.sin(S.t * 0.35) * 3;
+  rival.speed += (rivalTarget - rival.speed) * Math.min(1, dt * 0.7);
+  const prevGap = gap;
+  rival.dist += rival.speed * dt;
+  rival.phase += dt;
+  rival.x = centerX(rival.dist) + Math.sin(rival.phase * 0.55) * 26;
+  rival.y = 44 + Math.sin(rival.phase * 0.8) * 13;
+  rival.bank = Math.cos(rival.phase * 0.55) * -0.45;
+  const newGap = rival.dist - S.dist;
+  const newPos = newGap > 0 ? 2 : 1;
+  if (newPos !== S.pos && S.t > 2) {
+    if (newPos === 1) { S.overtakeCount++; S.score += 250; showMsg("🏁 OVERTAKE! POS 1/2 +250", 1.7); sfx.overtake(); }
+    else { showMsg("🏁 RIVAL PASSED YOU! POS 2/2", 1.5); sfx.passed(); }
+  }
+  S.pos = newPos;
+  if (Math.abs(newGap) < 190 && Math.random() < 0.6)
+    spawnP(rival.x, rival.y - 0.4, -rival.dist + 5, 0, -0.6, 12, 0.7, 1.3, [0.45, 0.9, 1.0, 0.5]);
+  /* ----- nitro canisters ----- */
+  for (const c of cans) {
+    if (c.done || Math.abs(c.d - S.dist) > 8) continue;
+    if (Math.hypot(S.x - c.x, S.y - c.y) < 10) {
+      c.done = true; S.nitro = Math.min(100, S.nitro + 45); S.score += 40;
+      showMsg("🔥 NITRO +45", 1.0); sfx.can();
+      for (let i = 0; i < 24; i++) spawnP(c.x, c.y, -c.d, (Math.random()-0.5)*15,
+        (Math.random()-0.5)*15, 5, 0.8, 2.8, [1.0, 0.62, 0.18]);
+    }
+  }
+  /* ----- balloons & birds ----- */
+  for (const b of balloons) {
+    b.x += b.drift * dt; b.y += Math.sin(S.t * 0.9 + b.ph) * dt * 1.6;
+    if (b.hit || Math.abs(b.d - S.dist) > 9) continue;
+    if (Math.hypot(S.x - b.x, S.y - (b.y + 4)) < 11 && S.invuln <= 0) {
+      b.hit = true; S.hull -= 18; S.combo = 1; S.shake = 0.9;
+      showMsg("🎈 BALLOON HIT! -18", 1.3); sfx.hit();
+      for (let i = 0; i < 30; i++) spawnP(b.x, b.y + 4, -b.d, (Math.random()-0.5)*20,
+        (Math.random()-0.5)*20, 7, 0.8, 3.2, [0.95, 0.4, 0.4]);
+      if (S.hull <= 0) { S.hull = 0; gameOver(); return; }
+    }
+  }
+  for (const b of birds) {
+    b.x += b.vx * dt; b.y += Math.sin(S.t * 6 + b.ph) * dt * 3;
+    if (Math.abs(b.d - S.dist) < 6 && Math.hypot(S.x - b.x, S.y - b.y) < 5 && S.invuln <= 0 && !b.hit) {
+      b.hit = true; S.hull -= 6; S.shake = Math.max(S.shake, 0.45);
+      showMsg("🐦 BIRD STRIKE! -6", 1.0); sfx.hit();
+      if (S.hull <= 0) { S.hull = 0; gameOver(); return; }
+    }
+  }
+  /* ----- rock gates ----- */
+  for (const g of gates) {
+    if (g.done || prevDist >= g.d || S.dist < g.d) continue;
+    g.done = true;
+    const dx = S.x - g.x;
+    if (Math.abs(dx) < 13.5 && S.y > 6 && S.y < 44) {
+      S.gateCount++; S.score += 220; S.nitro = Math.min(100, S.nitro + 18);
+      showMsg("⛩ GATE THREADED! +220", 1.5); sfx.mission();
+      for (let i = 0; i < 46; i++) spawnP(g.x + (Math.random()-0.5)*24, 8 + Math.random()*36, -g.d,
+        (Math.random()-0.5)*8, Math.random()*6, 7, 1.0, 2.6, [1.0, 0.78, 0.3]);
+    } else if (Math.abs(dx) < 27 && S.y < 58 && S.invuln <= 0) {
+      g.hit = true; S.hull -= 22; S.combo = 1; S.shake = 1;
+      showMsg("⛩ GATE CRASH! -22", 1.4); sfx.hit();
+      if (S.hull <= 0) { S.hull = 0; gameOver(); return; }
+    } else showMsg("⛩ Gate missed", 0.9);
+  }
+  /* ----- cargo drops ----- */
+  if ((DEMO || SHOT) && S.cargo > 0) {
+    const seg = Math.floor(S.dist / 4000), tg = targetAt(seg);
+    const lead = S.speed * (0.42 + Math.sqrt(Math.max(1, S.y) / 60));
+    if (tg.d - S.dist > 0 && tg.d - S.dist < lead + 26 && Math.abs(S.x - tg.x) < 34) doDrop();
+  }
+  for (const dr of drops) {
+    if (dr.landed) continue;
+    dr.chute = Math.min(1, dr.chute + dt * 1.6);
+    dr.vy -= (dr.chute > 0.4 ? 7.5 : 21) * dt;
+    dr.vy = Math.max(dr.vy, dr.chute > 0.4 ? -13 : -46);
+    dr.vd *= (1 - dt * (dr.chute > 0.4 ? 0.85 : 0.12));
+    dr.x += dr.vx * dt; dr.y += dr.vy * dt; dr.d += dr.vd * dt;
+    const gh = Math.max(1.2, terrainH(dr.x, dr.d));
+    if (dr.y <= gh + 1) {
+      dr.landed = true; dr.y = gh + 1;
+      const seg = Math.round((dr.d - 750) / 4000), tg = targetAt(Math.max(0, seg));
+      const err = Math.hypot(dr.x - tg.x, dr.d - tg.d);
+      const acc = Math.max(0, Math.round(100 - err * 1.1));
+      S.dropAcc.push(acc); S.dropCount++; S.delivered++;
+      let pts, label;
+      if (err < 19) { pts = 650; label = "🎯 BULLSEYE DROP! +650"; S.bullCount++; sfx.bull(); }
+      else if (err < 42) { pts = 380; label = "📦 GREAT DROP! +380"; sfx.deliver(); }
+      else if (err < 85) { pts = 170; label = "📦 Cargo delivered +170"; sfx.deliver(); }
+      else { pts = 40; label = "📦 Cargo landed +40"; sfx.star(); }
+      S.score += pts; S.hull = Math.min(100, S.hull + 5);
+      showMsg(label, 1.8);
+      for (let i = 0; i < 44; i++) spawnP(dr.x, dr.y + 1, -dr.d, (Math.random()-0.5)*17,
+        Math.random()*11, (Math.random()-0.5)*17, 1.0, 3.0, [0.55, 1.0, 0.65]);
+    }
+  }
+  drops = drops.filter(dr => !dr.landed || dr.d > S.dist - 160);
+  updateMission(dt);
   if (engGain && !muted) {
     engGain.gain.value = 0.028 + S.throttle * 0.035;
     engOsc.frequency.value = 52 + S.throttle * 74 + Math.sin(S.t * 31) * 2.5;
@@ -861,7 +1178,8 @@ function render(dt) {
   CAM = [camX, camY, camZ];
   const lookX = S.x * 0.94 + centerX(S.dist + 130) * 0.06;
   const view = mLook(CAM, [lookX, S.y + 1.1, -S.dist - 90], [Math.sin(S.bank * 0.32), 1, 0]);
-  const fov = 1.08 + clamp((S.speed - 60) / 260, 0, 0.14);
+  FOGMUL = 1 + (S.storm || 0) * 1.9;
+  const fov = 1.08 + clamp((S.speed - 60) / 260, 0, 0.14) + (S.boosting ? 0.09 : 0);
   VIEW = view; VP = mMul(mPersp(fov, asp, 0.5, 2600), view);
   camRight = [view[0], view[4], view[8]];
   camUp = [view[1], view[5], view[9]];
@@ -921,16 +1239,83 @@ function render(dt) {
     drawMesh(starMesh, mMul(mTrans(s.x, s.y + bob, -s.d), mRotY(perfT * 2.2)), { emissive: 0.9 });
     glows.push({ x: s.x, y: s.y + bob, z: -s.d, w: 8, h: 8, r: 0.5, g: 0.85, b: 1.0, a: 0.5 });
   }
-  // plane
+  // nitro canisters
+  for (const c of cans) {
+    if (c.done || c.d < S.dist - 30 || c.d > S.dist + 1050) continue;
+    const bob = Math.sin(perfT * 3 + c.d) * 1.3;
+    drawMesh(canMesh, mMul(mTrans(c.x, c.y + bob, -c.d), mRotY(perfT * 2.6)), { emissive: 0.55 });
+    glows.push({ x: c.x, y: c.y + bob, z: -c.d, w: 9, h: 9, r: 1.0, g: 0.55, b: 0.15, a: 0.5 });
+  }
+  // balloons
+  for (const b of balloons) {
+    if (b.d < S.dist - 40 || b.d > S.dist + 1050) continue;
+    drawMesh(balloonMesh, mMul(mTrans(b.x, b.y, -b.d), mRotY(Math.sin(perfT * 0.4 + b.ph) * 0.4)),
+             { emissive: 0.14, alpha: b.hit ? 0.35 : 1 });
+  }
+  // rock gates
+  for (const g of gates) {
+    if (g.d < S.dist - 40 || g.d > S.dist + 1150) continue;
+    drawMesh(gateMesh, mTrans(g.x, 0, -g.d), { emissive: 0.10 });
+    const near = clamp(1 - (g.d - S.dist) / 500, 0.2, 1);
+    glows.push({ x: g.x, y: 26, z: -g.d, w: 20, h: 26, r: 1.0, g: 0.72, b: 0.2, a: 0.15 * near });
+  }
+  // bird flocks
+  for (const b of birds) {
+    if (b.d < S.dist - 30 || b.d > S.dist + 800) continue;
+    const flap = Math.sin(perfT * 11 + b.ph) * 0.55;
+    drawMesh(birdMesh, mMul(mTrans(b.x, b.y, -b.d),
+             mMul(mRotY(b.vx > 0 ? -Math.PI / 2 : Math.PI / 2), mRotZ(flap))), { emissive: 0.05 });
+  }
+  // delivery bullseye targets on runways
+  {
+    const seg0 = Math.floor(S.dist / 4000);
+    for (let seg = seg0; seg <= seg0 + 1; seg++) {
+      const tg = targetAt(seg);
+      if (tg.d < S.dist - 60 || tg.d > S.dist + 1100) continue;
+      for (const [rad, col] of [[34, 0.30], [20, 0.42], [9, 0.6]]) {
+        drawMesh(targetMesh, mMul(mTrans(tg.x, 1.6, -tg.d),
+                 mMul(mRotX(Math.PI / 2), mScale(rad, rad, rad))), { emissive: col });
+      }
+      glows.push({ x: tg.x, y: 7, z: -tg.d, w: 15, h: 15, r: 1.0, g: 0.4, b: 0.3,
+                   a: 0.35 + 0.25 * Math.sin(perfT * 5) });
+      glows.push({ x: tg.x, y: 26, z: -tg.d, w: 4.5, h: 30, r: 1.0, g: 0.5, b: 0.35, a: 0.20 });
+    }
+  }
+  // falling cargo crates
+  for (const dr of drops) {
+    drawMesh(crateMesh, mMul(mTrans(dr.x, dr.y, -dr.d), mRotY(dr.d * 0.02)), { emissive: 0.22 });
+    if (!dr.landed && dr.chute > 0.4)
+      glows.push({ x: dr.x, y: dr.y + 3.4, z: -dr.d, w: 5.5, h: 2.6, r: 1.0, g: 0.45, b: 0.35, a: 0.75 });
+  }
+  // rival courier plane
+  if (Math.abs(rival.dist - S.dist) < 950) {
+    const rModel = mMul(mTrans(rival.x, rival.y, -rival.dist),
+                    mMul(mRotZ(rival.bank), mRotY(Math.PI)));
+    drawMesh(rivalMesh, rModel, { emissive: 0.22, sparkle: 0.4 });
+    const rProp = mMul(mTrans(rival.x, rival.y, -rival.dist),
+                  mMul(mRotZ(rival.bank), mMul(mRotY(Math.PI),
+                    mMul(mTrans(0, 0.05, 3.15), mRotZ(perfT * 52)))));
+    drawMesh(propMesh, rProp);
+    const rbl = (Math.sin(perfT * 6 + 2) > 0.4) ? 0.95 : 0.25;
+    glows.push({ x: rival.x - 7.3 * Math.cos(rival.bank), y: rival.y + 7.3 * Math.sin(rival.bank),
+                 z: -rival.dist - 0.4, w: 1.1, h: 1.1, r: 0.3, g: 0.9, b: 1.0, a: rbl });
+    glows.push({ x: rival.x + 7.3 * Math.cos(rival.bank), y: rival.y - 7.3 * Math.sin(rival.bank),
+                 z: -rival.dist - 0.4, w: 1.1, h: 1.1, r: 0.7, g: 0.4, b: 1.0, a: rbl });
+    glows.push({ x: rival.x, y: rival.y + 6.5, z: -rival.dist, w: 7, h: 3.4,
+                 r: 0.35, g: 0.85, b: 1.0, a: 0.30 + 0.14 * Math.sin(perfT * 5) });
+  }
+  // plane (barrel-roll visual)
+  const rollAngle = S.rollT > 0 ? S.rollDir * TAU * (1 - S.rollT / 0.72) : 0;
+  const bankVis = S.bank + rollAngle;
   const planeModel = mMul(mTrans(S.x, S.y, -S.dist),
-                      mMul(mRotZ(S.bank), mMul(mRotX(-S.pitch), mRotY(Math.PI))));
+                      mMul(mRotZ(bankVis), mMul(mRotX(-S.pitch), mRotY(Math.PI))));
   drawMesh(planeMesh, planeModel, { emissive: 0.20, sparkle: 0.4 });
   const propModel = mMul(mTrans(S.x, S.y, -S.dist),
-                    mMul(mRotZ(S.bank), mMul(mRotX(-S.pitch), mMul(mRotY(Math.PI),
+                    mMul(mRotZ(bankVis), mMul(mRotX(-S.pitch), mMul(mRotY(Math.PI),
                       mMul(mTrans(0, 0.05, 3.15), mRotZ(perfT * (26 + S.throttle * 46)))))));
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
   drawMesh(propDisc, mMul(mTrans(S.x, S.y, -S.dist),
-             mMul(mRotZ(S.bank), mMul(mRotX(-S.pitch), mMul(mRotY(Math.PI), mTrans(0, 0.05, 3.12))))),
+             mMul(mRotZ(bankVis), mMul(mRotX(-S.pitch), mMul(mRotY(Math.PI), mTrans(0, 0.05, 3.12))))),
            { alpha: 0.10, emissive: 0.2 });
   gl.depthMask(true); gl.disable(gl.BLEND);
   drawMesh(propMesh, propModel);
@@ -1045,6 +1430,18 @@ function hud() {
   $("comboChip").textContent = "COMBO ×" + S.combo;
   $("ringsChip").innerHTML = "RINGS " + S.rings + "&nbsp;&nbsp;LEVEL " + S.level;
   $("thrFill").style.width = (S.throttle * 100) + "%";
+  $("nitroFill").style.width = S.nitro + "%";
+  const mc = $("missionChip");
+  if (mission) {
+    const prog = mission.type === "low" ? Math.floor(Math.min(mission.prog, mission.need)) + "/" + mission.need + "s"
+               : Math.min(Math.floor(mission.prog), mission.need) + "/" + mission.need;
+    mc.innerHTML = "🎯 <b>" + mission.label + "</b>&nbsp; " + prog +
+      "&nbsp; <span class='mt'>⏱" + Math.max(0, Math.ceil(mission.time)) + "s</span>&nbsp; +" + mission.reward;
+    mc.style.display = "block";
+  } else mc.style.display = "none";
+  const gap = Math.round(rival.dist - S.dist);
+  $("raceChip").innerHTML = "🏁 POS " + S.pos + "/2&nbsp;&nbsp;" +
+    (gap > 0 ? "RIVAL +" + gap + "m" : "LEAD " + (-gap) + "m");
   $("hullFill").style.width = S.hull + "%";
   $("hullFill").style.background = S.hull < 32 ? "#ff4747" : "";
   gauge($("spd"), S.speed / 130, Math.round(S.speed * 3.6), "SPEED km/h", "#5ec8ff");
@@ -1063,7 +1460,7 @@ function stageShot(n) {
   const presets = {
     1: { dist: 5200, level: 5, rings: 37, combo: 16, score: 15223, delivered: 2, t: 199, throttle: 0.86 },
     2: { dist: 8600, level: 5, rings: 34, combo: 13, score: 13347, delivered: 2, t: 185, throttle: 0.9 },
-    3: { dist: 12400, level: 5, rings: 39, combo: 16, score: 16180, delivered: 3, t: 228, throttle: 0.84 },
+    3: { dist: 12400, level: 5, rings: 39, combo: 16, score: 16180, delivered: 3, t: 228, throttle: 0.92 },
     4: { dist: 8120, level: 3, rings: 21, combo: 10, score: 8240, delivered: 1, t: 132, throttle: 0.8 }
   };
   const p = presets[n] || presets[1];
@@ -1104,7 +1501,40 @@ function stageShot(n) {
            -S.dist + 4 + back, 0, -0.3, 10, 1.3, 1.15, [0.94, 0.96, 1.0, 0.42]);
   }
   Object.assign(S, { combo: p.combo, score: p.score, rings: p.rings, level: p.level, delivered: p.delivered, hull: 100, cargo: 1 });
-  showMsg(n === 4 ? "DELIVERED! +300" : "Bullseye! +" + (560 + n * 36), 5);
+  /* stage the new gameplay for each shot */
+  S.missionsDone = 3; S.overtakeCount = 2; S.nearCount = 5; S.gateCount = 1;
+  if (n === 1) {           // rival alongside, racing for the ring
+    rival.dist = S.dist + 52; rival.x = S.x + 21; rival.y = S.y + 5; rival.bank = -0.38; S.pos = 2;
+    mission = { type: "race", label: "🏁 OVERTAKE THE RIVAL!", need: 1, time: 24, reward: 500, base: S.overtakeCount, prog: 0 };
+    S.nitro = 72;
+    showMsg("🏁 RIVAL AHEAD — BOOST!", 5);
+  } else if (n === 2) {    // rock gate dead ahead + mission HUD
+    gates.push({ d: S.dist + 195, x: S.x - 16, done: false, hit: false });
+    balloons.push({ d: S.dist + 230, x: S.x - 42, y: S.y + 16, drift: 0, hit: false, ph: 1 });
+    rival.dist = S.dist - 140; rival.x = S.x - 18; rival.y = S.y + 9; rival.bank = 0.3; S.pos = 1;
+    mission = { type: "gate", label: "⛩ THREAD THE ROCK GATE", need: 1, time: 31, reward: 550, base: S.gateCount, prog: 0 };
+    S.nitro = 58;
+    showMsg("⛩ THREAD THE GATE!", 5);
+  } else if (n === 3) {    // nitro boost flames + canister ahead
+    S.boosting = true; S.nitro = 64; S.speed += 38;
+    cans.push({ d: S.dist + 78, x: S.x - 13, y: S.y + 3, done: false });
+    rival.dist = S.dist + 88; rival.x = S.x + 16; rival.y = S.y + 7; rival.bank = -0.3; S.pos = 2;
+    mission = { type: "combo", label: "🔥 REACH COMBO ×14", need: 14, time: 36, reward: 600, base: 0, prog: p.combo };
+    for (let i = 0; i < 90; i++)
+      spawnP(S.x + (Math.random() - 0.5) * 4.6, S.y - 2.6 + (Math.random() - 0.5) * 2.0,
+             -S.dist + 5 + i * 0.85, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, 26,
+             0.6, 5.2, i % 2 ? [0.35, 0.75, 1.0, 0.95] : [1.0, 0.62, 0.18, 0.98]);
+    showMsg("🔥 NITRO BOOST!", 5);
+  } else {                 // cargo crate falling toward the bullseye
+    const tg = targetAt(2);
+    S.dist = tg.d - 215; S.x = tg.x + 9; S.y = 38; S.bank = 0.34; S.pitch = -0.06;
+    drops.push({ x: tg.x + 4, y: 21, d: tg.d - 78, vx: 0, vy: -12, vd: 18, landed: false, chute: 1 });
+    rival.dist = S.dist - 180; rival.x = S.x - 20; rival.y = S.y + 11; rival.bank = 0.28; S.pos = 1;
+    mission = { type: "drop", label: "📦 DROP CARGO ON TARGET (SPACE)", need: 1, time: 18, reward: 550, base: S.dropCount, prog: 0 };
+    S.cargo = 0; S.nitro = 81;
+    spawnAhead();
+    showMsg("🎯 BULLSEYE DROP! +650", 5);
+  }
   S.msgT = 5;
 }
 
@@ -1127,7 +1557,9 @@ if (SHOT) { stageShot(SHOT); document.getElementById("title").style.display = "n
 else if (DEMO) startGame();
 requestAnimationFrame(frame);
 /* test hook */
-window.__game = { S, update, startGame, rings: () => rings, spires: () => spires };
+window.__game = { S, rival, update, startGame, doRoll, doDrop,
+  rings: () => rings, spires: () => spires, cans: () => cans, gates: () => gates,
+  balloons: () => balloons, drops: () => drops, mission: () => mission };
 </script>
 </body>
 </html>

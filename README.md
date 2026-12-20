@@ -4,33 +4,51 @@ A true-3D canyon flight game in a single HTML file, built with the native
 WebGL API — zero dependencies, no network requests, works offline by opening
 `game/index.html` in a desktop browser.
 
-![Dusk canyon run](screenshots/01-dusk-rings.jpg)
-![Day spire slalom](screenshots/02-day-canyon.jpg)
-![Night run](screenshots/03-night-run.jpg)
-![Runway delivery dive](screenshots/04-dusk-runway.jpg)
+![Racing the rival at dusk](screenshots/01-dusk-rings.jpg)
+![Rock gate mission by day](screenshots/02-day-canyon.jpg)
+![Nitro boost at night](screenshots/03-night-run.jpg)
+![Bullseye cargo drop](screenshots/04-dusk-runway.jpg)
 
 ## The game
 
-You are the canyon courier. Thread the golden rings to build your combo,
-dodge the rock spires, grab repair stars, and skim each runway strip low
-(every 4 km) to deliver your cargo for +300. Every 8 rings you level up:
-faster, rings shrink, spires multiply and thicken, crosswind strengthens.
+You are the canyon courier — and you are not alone. A rival courier races
+you through the canyon while a chain of timed missions keeps every minute
+tense: overtake the rival, thread rings and rock gates, chain near misses,
+fly the low canyon run, and drop cargo onto the runway bullseye.
 
-- **Scoring** — ring 25 × combo (bullseye 40 × combo), near miss +50,
-  repair star +60, delivery +300. Combo caps at ×16 and resets on a miss or hit.
-- **Hull** — spire hit −26, terrain scrape −12, repair star +22,
-  delivery +8, level-up +18. Hull at zero ends the flight.
-- **Stall** — throttle too low (R/F) and the wing stalls: warning, sink,
-  recover with power.
-- **Best score** persists in `localStorage`.
+- **Missions** — a new timed objective every ~45 s (race / rings / drop /
+  near misses / combo / gate / low run), shown in the HUD with progress,
+  countdown and reward (+450…+600, nitro and hull on completion; failure
+  resets your combo).
+- **Rival racer** — a visible teal courier with rubber-band pace; position
+  and gap in the HUD, +250 for every overtake.
+- **Nitro** — collect orange canisters (+45), hold SHIFT / BOOST button to
+  surge with flame trail and FOV kick.
+- **Barrel roll** — double-tap ←/→ (or Q/E, ROLL button): +40 style points
+  and brief invulnerability.
+- **Cargo drop** — SPACE / DROP button releases the crate under a parachute;
+  land it on the red bullseye for +650 (accuracy tiers +380/+170/+40).
+  Low runway passes pay +150. Cargo reloads in 7 s.
+- **Hazards** — rock spires, hot-air balloons, bird flocks, rock-arch gates
+  (+220 threaded, −22 crashed) and storm zones with turbulence and thick fog.
+- **Scoring** — ring 25 × combo (bullseye 40 × combo, cap ×16), near miss
+  +50, repair star +60. Every 8 rings: level up, faster, tighter.
+- **Hull & stall** — hits cost hull, repair stars/deliveries/missions restore
+  it; throttle too low (R/F) and the wing stalls.
+- **Results screen** — grade S/A/B/C, missions done/failed, overtakes,
+  bullseyes and average drop accuracy. Best score persists in `localStorage`.
 
 ## Controls
 
 | Input | Action |
 | --- | --- |
 | ← → ↑ ↓ or WASD | steer / climb / dive |
+| SHIFT (hold) | nitro boost |
+| SPACE | drop cargo |
+| double-tap ← / →, or Q / E | barrel roll |
 | R / F | throttle up / down |
 | Mouse or touch drag | steer |
+| BOOST / DROP / ROLL buttons | touch actions |
 | M | mute |
 | Enter / Space | take off |
 
