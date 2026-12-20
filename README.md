@@ -4,6 +4,8 @@ A true-3D canyon flight game in a single HTML file, built with the native
 WebGL API — zero dependencies, no network requests, works offline by opening
 `game/index.html` in a desktop browser.
 
+![Aurora Runner key art](assets/key-art.jpg)
+
 ![Racing the rival at dusk](screenshots/01-dusk-rings.jpg)
 ![Rock gate mission by day](screenshots/02-day-canyon.jpg)
 ![Nitro boost at night](screenshots/03-night-run.jpg)
@@ -56,14 +58,28 @@ URL options: `?scene=day|dusk|night` lighting, `?demo=1` autopilot demo.
 
 ## How it renders
 
-- Procedural canyon heightfield (seeded value-noise fbm): patchwork valley
-  floor, strata-banded rock walls, plateau, meandering river with sandy banks.
-- Flat-shaded low-poly meshes built in code: ~2,500 pine trees, boulders,
-  villages, a windmill, distant ridge silhouettes, a detailed courier plane
-  with spinning propeller, canopy glass and blinking nav lights.
-- Directional sunlight + ambient, exponential fog for atmospheric depth,
-  gradient sky shader with sun glow (and stars + moon at night), sprite
-  clouds and glow, particle contrails / ring bursts / hit sparks.
+Hand-written WebGL (no engine, no libraries) with a full post chain:
+
+- **Real-time shadows** — 1024² shadow map with PCF soft edges; the plane,
+  trees, spires, gates, balloons, villages and the canyon walls themselves
+  cast onto the terrain.
+- **Post-processing** — bright-pass bloom, ACES filmic tone mapping, FXAA,
+  chromatic aberration and a radial speed blur + vignette that deepen with
+  velocity and nitro boost. Dynamic resolution keeps weaker GPUs smooth.
+- **Procedural terrain shading** — the fragment shader blends strata-banded
+  rock, meadow patchwork, dirt, scree and snow by height and slope, with
+  noise-perturbed normals; the river flows with foam, fresnel sky reflection
+  and sun glints, and waterfalls sheet down the canyon walls into mist.
+- **Detailed aircraft** — lofted fuselage with painted cheatlines, tapered
+  dihedral wings, animated ailerons / flaps / elevator / rudder, a pilot
+  behind fresnel-glass canopy, blurred propeller disc, landing gear, nav
+  lights and tail-number decals. The rival courier gets the same treatment.
+- **Living environment** — two cloud layers with shaded bellies and lit
+  crowns, cirrus, flapping bird flocks, striped balloons with flickering
+  burners, villages with lit windows, lamp posts and a church clock, a
+  rotating windmill, snow-capped distant ridges and a lens-flare sun.
+  Three lighting scenes (`?scene=day|dusk|night`): golden-hour dusk, bright
+  day, and a night run under stars, the moon and aurora curtains.
 - Synthesized WebAudio: engine drone tracking throttle, ring chimes that
   rise with combo, delivery and level-up arpeggios. No audio files.
 - HUD: score / combo / rings / level chips, analog speed & altitude gauges,
