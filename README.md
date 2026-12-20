@@ -5,7 +5,13 @@ from static files. No network requests, no external assets, no build step:
 every pixel is drawn on a `<canvas>` and every sound is synthesised with
 WebAudio, all from one HTML file.
 
-![Dusk canyon run](screenshots/01-dusk-rings.jpg)
+![Dusk canyon run, level 5 combo](screenshots/01-dusk-rings.jpg)
+
+![Day canyon, threading spires](screenshots/02-day-canyon.jpg)
+
+![Night run](screenshots/03-night-run.jpg)
+
+![Low pass over the runway drop zone](screenshots/04-dusk-runway.jpg)
 
 ## Play
 
@@ -21,8 +27,8 @@ altitude, speed and heading at all times.
 | `←` `→` / `A` `D` | Bank left / right |
 | `↑` `↓` / `W` `S` | Climb / descend |
 | Mouse move (hold) or touch drag | Steer toward pointer |
-| `Shift` / `Space` | Throttle up |
-| `Ctrl` | Throttle down |
+| `R` / `Shift` / `Space` | Throttle up |
+| `F` | Throttle down |
 | `P` / `Esc` | Pause |
 | `M` | Mute |
 
@@ -32,10 +38,18 @@ altitude, speed and heading at all times.
   bonus; consecutive rings build your combo multiplier, a miss resets it.
   A gold arrow points to the next ring when it is off-centre.
 - **Rock spires** — clipping one costs 16% hull and breaks your combo.
-  Canyon walls and the valley floor also damage the aircraft.
+  Canyon walls and the valley floor also damage the aircraft. Skimming
+  past a spire without touching it earns a +50 near-miss bonus.
+- **Cargo delivery** — you carry one crate (HUD chip, top left). Skim a
+  lit runway drop zone below 110 m to deliver it for +300 points and
+  +8% hull; a fresh crate is loaded for the next strip, every 4 km.
+- **Stall** — let speed decay at low throttle and the aircraft stalls:
+  warning, buffet shake and sink until you add power with `R`.
+- **Best score** — kept in `localStorage`, shown on the title and
+  game-over screens.
 - **Repair stars** — worth 75 points and +12% hull.
 - **Levels** — every 8 rings the level rises: base speed climbs, rings
-  shrink and sit closer together, spires thicken, and crosswind gusts
+  shrink and sit closer together, spires thicken and crowd closer, and crosswind gusts
   strengthen. Levelling up patches +18% hull.
 - **Game over** — at 0% hull the flight ends with a full score summary
   (score, rings, best combo, level, distance). Enter or tap to fly again.
@@ -45,9 +59,12 @@ altitude, speed and heading at all times.
 - Layered sunset sky with sun glow, drifting clouds, two mountain ridges
   (snow-capped far range), and a winding river down a green valley floor
   with scrolling perspective bands.
-- Stratified canyon cliffs with pine silhouettes on both rims, horizon
-  haze, rock spires with snow caps, birds crossing the valley, and a lit
-  runway strip that reappears along the route.
+- Stratified canyon cliffs with gully shadows, rock speckle, scree
+  slopes and clustered pines on both rims; patchwork fields, scattered
+  rocks and tree clumps on the valley floor; a wider river with sand
+  banks and a sun glint; horizon haze, snow-capped rock spires, birds,
+  speed lines and wingtip vortices at pace, and a wide lit runway with
+  threshold markings reappearing every 4 km as the cargo drop zone.
 - A detailed rear-chase aircraft: swept wing with roundels, glass canopy
   with sky reflection, spinning propeller blur, blinking navigation
   lights and tail strobe, contrail puffs, banking and pitch response.
