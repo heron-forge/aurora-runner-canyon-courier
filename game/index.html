@@ -409,7 +409,9 @@ const MESH = program(`
   uniform vec3 uSnow; uniform float uNight; uniform float uSnowY; uniform float uMeadow;
   uniform sampler2D uShadowMap; uniform float uShadowOn; uniform float uShade; uniform float uShadowDbg;
   varying vec3 vCol; varying vec3 vNor; varying vec3 vWorld; varying vec3 vLocal; varying vec4 vLight;
-  float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+  // === FLICKER FIX v7 === fract hash (sin hash breaks down at large world coords)
+  float hash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
   float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
     return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
   float fbm(vec2 p){ return noise(p)*0.55 + noise(p*2.17)*0.28 + noise(p*4.9)*0.17; }
@@ -422,7 +424,7 @@ const MESH = program(`
     float edge = smoothstep(0.0, 0.06, uv.x) * smoothstep(1.0, 0.94, uv.x)
                * smoothstep(0.0, 0.06, uv.y) * smoothstep(1.0, 0.94, uv.y);
     float depth = lc.z * 0.5 + 0.5;
-    float bias = 0.00035 + 0.0016 * (1.0 - max(dot(N, uSun), 0.0));
+    float bias = 0.0006 + 0.0024 * (1.0 - max(dot(N, uSun), 0.0));  // === FLICKER FIX v7 ===
     float texel = 1.0 / 1024.0;
     float lit = step(depth - bias, unpackDepth(texture2D(uShadowMap, uv)));
     vec2 o = vec2(texel * 1.45, texel * 0.72);
@@ -444,20 +446,21 @@ const MESH = program(`
     if (uDetail > 0.5 && uDetail < 1.5) {           /* ---- terrain / rock detail ---- */
       float slope = 1.0 - clamp(N0.y, 0.0, 1.0);
       float fade = exp(-dist * 0.0035);              // micro detail fades with range
+      float fade2 = exp(-dist * 0.0075);             // === FLICKER FIX v7 === hi-freq detail dies sooner (anti-shimmer)
       float n1 = fbm(vWorld.xz * 0.16);
       /* === ART v7 === hand-painted rock: broad brush washes stretched along
          the canyon, flat colour, ink strata lines, diagonal hatching in the
-         shade — no photographic grit. */
+         shade — no photographic grit. FLICKER FIX: hi-freq ink/hatch use fade2. */
       float brush = fbm(vec2(vWorld.x * 0.10, vWorld.z * 0.022));
       albedo *= 0.90 + 0.20 * brush;                 // broad paint wash
       albedo *= 0.97 + 0.06 * n1;
       float strataPh = vWorld.y * 0.55 + n1 * 6.0;
       float strata = sin(strataPh);
-      albedo *= 1.0 + strata * 0.07 * smoothstep(0.25, 0.7, slope);
+      albedo *= 1.0 + strata * 0.07 * smoothstep(0.25, 0.7, slope) * (0.30 + 0.70 * fade);
       float inkLine = smoothstep(0.86, 0.99, sin(strataPh + 1.57));
-      albedo *= 1.0 - inkLine * 0.34 * smoothstep(0.30, 0.65, slope) * fade;  // ink crack lines
+      albedo *= 1.0 - inkLine * 0.34 * smoothstep(0.30, 0.65, slope) * fade2;  // ink crack lines
       float hatch = smoothstep(0.55, 0.95, sin((vWorld.x + vWorld.z) * 2.6 + vWorld.y * 1.4 + n1 * 9.0));
-      float hatchM = smoothstep(0.45, 0.80, slope) * fade;
+      float hatchM = smoothstep(0.45, 0.80, slope) * fade2;
       albedo *= 1.0 - hatch * hatchM * 0.16;         // engraved shade hatching
       // exposed rock on steep faces, scree tint at mid slope
       vec3 rockTint = albedo * vec3(1.06, 0.92, 0.82) + vec3(0.05, 0.02, 0.0);
@@ -467,10 +470,10 @@ const MESH = program(`
       float meadow = noise(vWorld.xz * 0.045 + 40.0) * 0.65 + noise(vWorld.xz * 0.11 + 40.0) * 0.35;
       albedo = mix(albedo, albedo * vec3(1.18, 1.10, 0.72), flat_ * smoothstep(0.55, 0.8, meadow) * 0.6 * uMeadow);
       float speck = step(0.93, noise(vWorld.xz * 7.0));
-      albedo += flat_ * speck * vec3(0.10, 0.13, 0.03) * fade * uMeadow;
+      albedo += flat_ * speck * vec3(0.10, 0.13, 0.03) * fade2 * uMeadow;
       float dirt = smoothstep(0.72, 0.88, noise(vWorld.xz * 0.30 + 90.0));
       albedo = mix(albedo, vec3(0.42, 0.33, 0.22) * (0.4 + 0.6 * max(albedo.g, 0.25)),
-                   flat_ * dirt * 0.28 * fade * uMeadow);
+                   flat_ * dirt * 0.28 * fade2 * uMeadow);
       // snow on high, gentler ground
       float snowM = smoothstep(uSnowY, uSnowY + 30.0, vWorld.y + (n1 - 0.5) * 22.0)
                   * smoothstep(0.62, 0.28, slope);
@@ -478,7 +481,7 @@ const MESH = program(`
       // normal perturbation (rock roughness / grass tufts)
       vec3 pert = vec3(noise(vWorld.xz * 0.55) - 0.5, 0.0,
                        noise(vWorld.zx * 0.55 + 31.0) - 0.5);
-      N = normalize(N0 + pert * (0.05 + 0.16 * slope) * fade * (1.0 - snowM * 0.7));
+      N = normalize(N0 + pert * (0.05 + 0.16 * slope) * fade2 * (1.0 - snowM * 0.7));
     } else if (uDetail > 1.5 && uDetail < 2.5) {    /* ---- river ---- */
       float flow = fbm(vec2(vWorld.x * 0.55, vWorld.z * 0.10 + uTime * 1.15));
       float ripple = noise(vec2(vWorld.x * 2.6, vWorld.z * 0.85 + uTime * 3.4));
@@ -506,8 +509,8 @@ const MESH = program(`
     vec3 hemi = mix(uAmbGnd, uAmbSky, N.y * 0.5 + 0.5) * uAmb;
     float ndl = dot(N, uSun);
     float dif = clamp((ndl + 0.42) / 1.42, 0.0, 1.0);
-    /* === ART v7 === 4-step hand-painted tone bands */
-    dif = mix(dif, floor(dif * 4.0 + 0.5) / 4.0, 0.78);
+    /* === ART v7 === 4-step hand-painted tone bands; FLICKER FIX: soften far */
+    dif = mix(dif, floor(dif * 4.0 + 0.5) / 4.0, 0.30 + 0.48 * exp(-dist * 0.0018));
     float sh = shadowFactor(N0);
     vec3 col = albedo * (hemi * mix(0.66, 1.0, sh) + uDiff * dif * uSunCol * sh);
     /* === ART v7 === ink edge: fresnel darkening reads as a drawn outline;
@@ -523,7 +526,7 @@ const MESH = program(`
     float spec = pow(max(dot(reflect(-uSun, N), V), 0.0), specPow) * specAmt * sh;
     float glint = sin(vWorld.x * 12.9 + sin(vWorld.z * 0.9) * 3.1) * sin(vWorld.z * 11.3 + uTime * 2.2);
     col += spec * (uDetail > 1.5 && uDetail < 2.5 ? 1.0
-                   : 0.35 + 0.65 * smoothstep(0.55, 0.95, glint)) * uSunCol;
+                   : 0.35 + 0.65 * smoothstep(0.55, 0.95, glint) * exp(-dist * 0.008)) * uSunCol;  // === FLICKER FIX v7 ===
     // fresnel rim (canopy glass / polished surfaces)
     if (uGlass > 0.001) {
       float fr = pow(1.0 - max(dot(N0, V), 0.0), 2.6);
@@ -536,6 +539,8 @@ const MESH = program(`
     vec3 fogCol = mix(uFog, uSunCol * 1.02, sunAmt * (0.40 - 0.26 * uNight));
     float hFac = 0.55 + 0.75 * exp(-max(vWorld.y, 0.0) * 0.010);
     float f = 1.0 - exp(-uFogD * uFogD * dist * dist * hFac * 1.9);  // layered aerial perspective
+    // === FLICKER FIX v7 === terrain/spires/gates melt into fog before chunk pop-out
+    if (uDetail > 0.5 && uDetail < 1.5) f = max(f, smoothstep(660.0, 880.0, dist) * 0.96);
     col = mix(col, fogCol, clamp(f, 0.0, 1.0));
     if (uShadowDbg > 0.5) {
       vec3 lc = vLight.xyz / vLight.w;
@@ -551,7 +556,9 @@ const SKY = program(`
   uniform float uNight; uniform float uAsp; uniform vec3 uCamF; uniform vec3 uCamR; uniform vec3 uCamU;
   uniform float uTime;
   varying vec2 vXY;
-  float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+  // === FLICKER FIX v7 === fract hash (see MESH shader)
+  float hash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
   float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
     return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
   void main(){
@@ -891,7 +898,10 @@ function drawMesh(mesh, model, opt) {
     gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0); };
   bind("aPos", mesh.pos); bind("aNor", mesh.nor); bind("aCol", mesh.col);
+  // === FLICKER FIX v7 === opt.poly pulls near-coplanar decals (river) toward camera
+  if (opt.poly) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(opt.poly[0], opt.poly[1]); }
   gl.drawArrays(gl.TRIANGLES, 0, mesh.n);
+  if (opt.poly) gl.disable(gl.POLYGON_OFFSET_FILL);
 }
 
 /* canvas textures: soft glow, cloud puff, runway */
@@ -991,16 +1001,48 @@ function makeFBO(w, h, withDepth) {
   const fbo = gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-  let depth = null;
+  let depth = null, depthTex = null;
   if (withDepth) {
-    depth = gl.createRenderbuffer();
-    gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
-    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+    // === FLICKER FIX v7 === prefer 24-bit depth: DEPTH_COMPONENT16 quantizes to
+    // 37-122 world units per LSB at ridge distance, so distant layers flicker.
+    // Try depth texture (UNSIGNED_INT = 24-bit), then packed depth-stencil,
+    // then fall back to 16-bit; each attempt verified by FBO completeness.
+    const tryDepthTex = () => {
+      if (!gl.getExtension("WEBGL_depth_texture")) return false;
+      depthTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, depthTex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT, w, h, 0,
+                    gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depthTex, 0);
+      return gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    };
+    const tryPacked = () => {
+      const ext = gl.getExtension("OES_packed_depth_stencil");
+      if (!ext) return false;
+      depth = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+      gl.renderbufferStorage(gl.RENDERBUFFER, ext.DEPTH_STENCIL_OES, w, h);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, ext.DEPTH_STENCIL_ATTACHMENT_OES,
+                                 gl.RENDERBUFFER, depth);
+      return gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    };
+    if (!tryDepthTex()) {
+      if (depthTex) { gl.deleteTexture(depthTex); depthTex = null; }
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, null, 0);
+      if (!tryPacked()) {
+        if (depth) { gl.deleteRenderbuffer(depth); depth = null; }
+        depth = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+        gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+      }
+    }
+    while (gl.getError() !== gl.NO_ERROR) { /* drain probe errors */ }
   }
   const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  return ok ? { fbo, tex, depth, w, h } : null;
+  return ok ? { fbo, tex, depth, depthTex, w, h } : null;
 }
 const SHADOW_SIZE = 1024;
 const shadowRT = makeFBO(SHADOW_SIZE, SHADOW_SIZE, true);
@@ -1012,6 +1054,7 @@ function ensureRTs() {
   for (const rt of [sceneRT, bloomA, bloomB]) if (rt) {
     gl.deleteFramebuffer(rt.fbo); gl.deleteTexture(rt.tex);
     if (rt.depth) gl.deleteRenderbuffer(rt.depth);
+    if (rt.depthTex) gl.deleteTexture(rt.depthTex);  // === FLICKER FIX v7 ===
   }
   sceneRT = makeFBO(w, h, true);
   bloomA = makeFBO(Math.max(2, w >> 2), Math.max(2, h >> 2), false);
@@ -1108,7 +1151,7 @@ function terrainColor(x, z, h) {
     c = [lerp(c[0], cap[0], s2), lerp(c[1], cap[1], s2), lerp(c[2], cap[2], s2)]; }
   return c;
 }
-const SEG = 60, NSEG = 14;
+const SEG = 60, NSEG = 15;  // === FLICKER FIX v7 === far edge deeper in fog
 const XCOLS = [-260,-215,-180,-152,-130,-114,-100,-88,-78,-69,-61,-54,-48,-42,-36,-30,-24,-18,-12,-6,0,6,12,18,24,30,36,42,48,54,61,69,78,88,100,114,130,152,180,215,260];
 function buildChunk(segIdx) {
   const z0 = segIdx * SEG, rows = 13;  // ART v7 smoother silhouettes
@@ -3321,7 +3364,7 @@ let perfT = 0, camRight = [1, 0, 0], camUp = [0, 1, 0];
 const camLag = { x: 0, y: 44, bank: 0 };
 const skyQuad = (() => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, 1,1, -1,-1, 1,1, -1,1]), gl.STATIC_DRAW); return b; })();
-let renderScale = 1, dtEma = 16, adaptFrames = 0;
+let renderScale = 1, dtEma = 16, adaptFrames = 0, upWindows = 0;  // === FLICKER FIX v7 ===
 function resize() {
   const dpr = Math.min(devicePixelRatio || 1, 1.75) * renderScale;
   canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr);
@@ -3391,7 +3434,7 @@ function render(dt) {
                      [Math.sin(camLag.bank * 0.42), 1, 0]);
   FOGMUL = 1 + (S.storm || 0) * 1.9;
   const fov = 0.97 + clamp((S.speed - 55) / 210, 0, 0.18) + (S.boosting ? 0.09 : 0);
-  VIEW = view; VP = mMul(mPersp(fov, asp, 0.5, 2800), view);
+  VIEW = view; VP = mMul(mPersp(fov, asp, 1.5, 2300), view);  // === FLICKER FIX v7 === depth precision
   camRight = [view[0], view[4], view[8]];
   camUp = [view[1], view[5], view[9]];
   const fwd = [-view[2], -view[6], -view[10]];
@@ -3420,8 +3463,21 @@ function render(dt) {
   const rivalVisible = Math.abs(rival.dist - S.dist) < 950;
   /* ---------- shadow map pass ---------- */
   if (shadowRT) {
-    const focus = [Math.round((S.x * 0.45 + centerX(S.dist + 95) * 0.55) / 4) * 4, 26,
-                   -Math.round((S.dist + 95) / 4) * 4];
+    // === FLICKER FIX v7 === texel-snapped shadow camera: snap the focus in
+    // light space to whole shadow-map texels so shadow edges stay glued to
+    // the world instead of swimming/jumping every few units of travel.
+    const focus = [S.x * 0.45 + centerX(S.dist + 95) * 0.55, 26, -(S.dist + 95)];
+    const lv = mLook([focus[0] + SUN[0] * 430, focus[1] + SUN[1] * 430, focus[2] + SUN[2] * 430],
+                     focus, [0, 1, 0]);
+    const texelW = 356 / SHADOW_SIZE;
+    // origin-relative light coords (eye follows focus, so eye-relative is constant)
+    const lx = lv[0] * focus[0] + lv[4] * focus[1] + lv[8] * focus[2];
+    const ly = lv[1] * focus[0] + lv[5] * focus[1] + lv[9] * focus[2];
+    const dlx = Math.round(lx / texelW) * texelW - lx;
+    const dly = Math.round(ly / texelW) * texelW - ly;
+    focus[0] += lv[0] * dlx + lv[1] * dly;
+    focus[1] += lv[4] * dlx + lv[5] * dly;
+    focus[2] += lv[8] * dlx + lv[9] * dly;
     const eye = [focus[0] + SUN[0] * 430, focus[1] + SUN[1] * 430, focus[2] + SUN[2] * 430];
     LIGHT_VP = mMul(mOrtho(-178, 178, -178, 178, 60, 900), mLook(eye, focus, [0, 1, 0]));
     PASS = "depth";
@@ -3494,10 +3550,10 @@ function render(dt) {
   const I = mIdent();
   const glows = [];
   for (const c of chunks) {
-    if ((c.idx + 1) * SEG < S.dist - 90 || c.idx * SEG > S.dist + 850) continue;
+    if ((c.idx + 1) * SEG < S.dist - 90 || c.idx * SEG > S.dist + 920) continue;
     drawMesh(c.land, I, { detail: 1 });
-    drawMesh(c.river, I, { detail: 2, sparkle: 0.9, emissive: 0.10 });
-    if (c.idx * SEG < S.dist + 720) drawMesh(c.veg, I, { emissive: P.night ? 0.10 : 0 });
+    drawMesh(c.river, I, { detail: 2, sparkle: 0.9, emissive: 0.10, poly: [-1, -2] });  // === FLICKER FIX v7 ===
+    if (c.idx * SEG < S.dist + 780) drawMesh(c.veg, I, { emissive: P.night ? 0.10 : 0 });
     if (c.mill) drawMesh(c.mill.mesh,
       mMul(mTrans(c.mill.x, c.mill.y, c.mill.z), mRotZ(perfT * 0.55 + c.mill.ph)),
       { emissive: 0.10 });
@@ -3585,8 +3641,8 @@ function render(dt) {
     for (let seg = seg0; seg <= seg0 + 1; seg++) {
       const tg = targetAt(seg);
       if (tg.d < S.dist - 60 || tg.d > S.dist + 1050) continue;
-      for (const [rad, col] of [[26, 0.34], [15, 0.48], [7, 0.68]]) {
-        drawMesh(targetMesh, mMul(mTrans(tg.x, 1.6, -tg.d),
+      for (const [rad, col, ty] of [[26, 0.34, 1.6], [15, 0.48, 1.78], [7, 0.68, 1.96]]) {  // === FLICKER FIX v7 === staggered, was coplanar
+        drawMesh(targetMesh, mMul(mTrans(tg.x, ty, -tg.d),
                  mMul(mRotX(Math.PI / 2), mScale(rad, rad, rad))), { emissive: col });
       }
       /* === ART v7 === delivery lighthouse beside the drop zone */
@@ -3933,7 +3989,10 @@ function drawRunways() {
   const attr = (name, size, off) => { const loc = SPRITE.a[name];
     gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 36, off); };
   attr("aPos", 3, 0); attr("aUV", 2, 12); attr("aTint", 4, 20);
+  // === FLICKER FIX v7 === runway sits ~on the valley floor: pull toward camera
+  gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2);
   gl.drawArrays(gl.TRIANGLES, 0, quads.length);
+  gl.disable(gl.POLYGON_OFFSET_FILL);
   DRAW_CALLS++;
 }
 
@@ -4222,10 +4281,18 @@ function frame(ts) {
   window.__frames = (window.__frames || 0) + 1;
   if (!SHOT && S.mode === "fly") {           // dynamic resolution keeps weak GPUs smooth
     dtEma = dtEma * 0.96 + Math.min(dt * 1000, 100) * 0.04;
-    if (++adaptFrames >= 150) {
+    // === FLICKER FIX v7 === hysteresis: longer window, wider deadband, upscale
+    // needs two consecutive fast windows, small steps, EMA reset after a change
+    // so a borderline GPU settles instead of oscillating scale (resample shimmer).
+    if (++adaptFrames >= 240) {
       adaptFrames = 0;
-      if (dtEma > 23 && renderScale > 0.62) { renderScale *= 0.85; resize(); }
-      else if (dtEma < 12.5 && renderScale < 1) { renderScale = Math.min(1, renderScale * 1.12); resize(); }
+      if (dtEma > 24 && renderScale > 0.60) {
+        renderScale = Math.max(0.60, renderScale * 0.88); resize(); dtEma = 16; upWindows = 0;
+      } else if (dtEma < 11.5 && renderScale < 1) {
+        if (++upWindows >= 2) {
+          renderScale = Math.min(1, renderScale * 1.08); resize(); dtEma = 16; upWindows = 0;
+        }
+      } else upWindows = 0;
     }
   }
   const ms = performance.now() - frameStart;
