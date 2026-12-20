@@ -2320,7 +2320,7 @@ function updateCombat(dt) {
   if (LVL.obj === "survive") S.surviveT += dt;
   if (!S.objDone && objProg() >= LVL.need && S.dist > 1700) {
     S.objDone = true; S.score += 1000;
-    showMsg("⭐ OBJECTIVE COMPLETE! +1000", 2.2); sfx.mission();
+    showMsg("OBJECTIVE COMPLETE! +1000", 2.2); sfx.mission();
     if (!S.bossSpawned) setTimeout(() => { if (S.mode === "fly" && !boss) spawnBoss(); }, 1600);
   }
   if (!S.bossSpawned && S.dist > 6800) { S.objDone = true; spawnBoss(); }
@@ -2713,7 +2713,7 @@ function startGame(levelIdx) {
   spawnAhead();
   camLag.x = S.x; camLag.y = S.y; camLag.bank = 0;
   document.getElementById("title").style.display = "none";
-  showMsg("⭐ STAGE " + campLevel + " — " + LVL.name, 2.0);
+  showMsg("STAGE " + campLevel + " — " + LVL.name, 2.0);
   setTimeout(() => { if (S.mode === "fly" && S.t < 6) showMsg(LVL.objLabel, 2.2); }, 2100);
 }
 function statsHtml() {
@@ -2759,7 +2759,7 @@ function levelComplete() {
   const grade = (S.score >= 12000 && hullFrac > 0.45) ? "S" : S.score >= 8500 ? "A" : S.score >= 5000 ? "B" : "C";
   const last = campLevel >= 5;
   document.getElementById("card").innerHTML =
-    "<h1>" + (last ? "CAMPAIGN COMPLETE!" : "⭐ STAGE CLEAR!") + "</h1>" +
+    "<h1>" + (last ? "CAMPAIGN COMPLETE!" : "STAGE CLEAR!") + "</h1>" +
     "<h2>STAGE " + campLevel + " · " + LVL.name + " · GRADE " + grade + "</h2>" +
     "<p>" + statsHtml() + "</p>" +
     (last ? "<p>All five stages cleared — the sky is yours, ace. Replay any stage from the hangar!</p>"
