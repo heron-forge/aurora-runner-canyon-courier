@@ -157,7 +157,7 @@
     .gauge canvas{width:44px;height:44px} #compass{width:132px !important;height:40px !important}
     #bars{width:118px;font-size:8px;letter-spacing:.14em} #windLine{font-size:9px;letter-spacing:.08em}
   }
-  @media (max-width:400px){ #compass{display:none} #bars{width:104px} }
+  @media (max-width:400px){ #compass{display:none} #panel .gauge:nth-child(3){display:none} #bars{width:118px} }
   @media (max-width:560px){ #card h1{font-size:21px;letter-spacing:.22em;text-indent:.22em}
     #card{padding:18px 16px} #card p{font-size:12.5px} #card p.brief{font-size:10px}
     .lvbtn{flex:1 1 30%} .shopitem{font-size:11px;padding:5px 8px} }
@@ -1010,7 +1010,7 @@ function terrainColor(x, z, h) {
   const base = P.rock[Math.abs(band) % 4];
   const v = 0.86 + n * 0.30;
   let c = [base[0]*v, base[1]*v, base[2]*v];
-  const gmix = clamp(0.85 - h / 85, 0, 0.72) * (0.45 + n * 0.75);
+  const gmix = LVL.snow || LVL.desert ? 0 : clamp(1.05 - h / 70, 0, 0.85) * (0.55 + n * 0.7);
   const g = P.grass[Math.floor(n * 7) % 4];
   c = [lerp(c[0], g[0], gmix), lerp(c[1], g[1], gmix), lerp(c[2], g[2], gmix)];
   const capH = LVL.snow ? 40 : 100;
@@ -1070,7 +1070,7 @@ function buildChunk(segIdx) {
       const z = z0 + R() * SEG, side = R() < 0.5 ? -1 : 1;
       const x = centerX(z) + side * (52 + R() * 36), y = terrainH(x, z);
       const w = 9 + R() * 8, hgt = 22 + R() * 42;
-      const body = [[0.30,0.32,0.56],[0.38,0.30,0.58],[0.26,0.40,0.60]][i % 3];
+      const body = [[0.42,0.44,0.70],[0.52,0.42,0.72],[0.36,0.54,0.74]][i % 3];
       veg.box(x, y + hgt / 2, -z, w, hgt, w, body, R() * 0.5);
       const winCols = [[1.45,1.15,0.62],[0.62,1.25,1.45],[1.45,0.72,1.25],[0.85,1.45,1.15]]; // HDR: blooms
       for (let wy = 4; wy < hgt - 3; wy += 5.6) for (let wx = -1; wx <= 1; wx++) {
@@ -2103,7 +2103,7 @@ function spawnAhead() {
 let touchFire = false, touchLock = false, mouseFire = false, mouseLock = false;
 function explode(x, y, d, scale, hot) {
   scale = scale || 1;
-  flashes.push({ x, y, d, r: 4.6 * scale, life: 0.22, max: 0.22, col: [1.0, 0.86, 0.55] });
+  flashes.push({ x, y, d, r: 3.4 * scale, life: 0.18, max: 0.18, col: [1.0, 0.80, 0.48] });
   flashes.push({ x, y, d, r: 3.4 * scale, life: 0.5, max: 0.5, col: [1.0, 0.45, 0.16] });
   const n = Math.round(72 * scale);
   for (let i = 0; i < n; i++) {
@@ -2711,6 +2711,7 @@ function startGame(levelIdx) {
   Object.assign(rival, { dist: 130, x: centerX(130) + 14, y: 46, bank: 0, speed: 66, phase: 0 });
   mission = null; missionGap = 0.7; missionSeq = 0;
   spawnAhead();
+  camLag.x = S.x; camLag.y = S.y; camLag.bank = 0;
   document.getElementById("title").style.display = "none";
   showMsg("⭐ STAGE " + campLevel + " — " + LVL.name, 2.0);
   setTimeout(() => { if (S.mode === "fly" && S.t < 6) showMsg(LVL.objLabel, 2.2); }, 2100);
@@ -3803,7 +3804,7 @@ function stageShot(n) {
     const pirate = addFoe("pirate", 74, 13, 3);
     addFoe("drone", 118, -27, 10);
     addFoe("drone", 152, 32, -2);
-    longBoom(S.x - 13, S.y + 6, D + 62, 2.1);                     // drone just splashed
+    longBoom(S.x - 17, S.y + 9, D + 70, 1.55);                     // drone just splashed
     wrecks.push({ kind: "drone", x: S.x - 13, y: S.y + 3, d: D + 66, vx: -4, vy: -3,
                   vd: S.speed * 0.7, spin: 1.2, bank: 0.8 });
     tracerStream(pirate.x, pirate.y, pirate.d);
@@ -3870,7 +3871,7 @@ function frame(ts) {
   requestAnimationFrame(frame);
   const frameStart = performance.now();
   const rawDt = (ts - lastTs) / 1000;
-  let dt = Math.min(rawDt, 0.05); lastTs = ts;
+  let dt = clamp(rawDt, 0, 0.05); lastTs = ts;
   if (S.hitStop > 0) { S.hitStop -= dt; dt *= 0.12; }  // kill hitstop
   perfT += dt;
   updateAudio(dt);   // v6 audio: engine/wind/music/mute (no-op until initAudio)
