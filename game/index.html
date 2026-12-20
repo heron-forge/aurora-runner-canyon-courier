@@ -161,6 +161,33 @@
   @media (max-width:560px){ #card h1{font-size:21px;letter-spacing:.22em;text-indent:.22em}
     #card{padding:18px 16px} #card p{font-size:12.5px} #card p.brief{font-size:10px}
     .lvbtn{flex:1 1 30%} .shopitem{font-size:11px;padding:5px 8px} }
+
+  /* === ART v7 === courier identity: ink lines, warm paper, postmark title */
+  .chip{color:rgba(255,246,228,.94);text-shadow:0 1px 10px rgba(24,16,38,.85)}
+  #scoreChip:before,#ringsChip:after{background:#ff7a4d}
+  #objChip:before{background:#ffd75e}
+  #msg{font-family:Georgia,'Times New Roman',serif;font-style:italic;letter-spacing:.14em;text-indent:.14em;
+    border-top:1px solid rgba(255,240,214,.55);border-bottom:1px solid rgba(255,240,214,.55)}
+  #panel{background:linear-gradient(180deg,rgba(26,18,40,.10),rgba(22,15,36,.46))}
+  .tbtn{background:rgba(30,20,44,.20);border-color:rgba(255,240,214,.38)}
+  #btnFire{background:rgba(150,52,26,.24);border-color:rgba(255,154,102,.62)}
+  #card{position:relative;background:linear-gradient(165deg,rgba(34,24,52,.62),rgba(24,17,42,.55));
+    border:1px solid rgba(255,226,178,.34);border-radius:3px;
+    box-shadow:0 24px 70px rgba(10,6,24,.5),inset 0 0 0 5px rgba(255,240,214,.05)}
+  #card:before{content:"SKY POST\A CANYON MAIL";white-space:pre;position:absolute;top:16px;right:20px;
+    width:74px;height:74px;border:1.5px dashed rgba(255,122,77,.75);border-radius:50%;
+    color:rgba(255,150,102,.9);font-size:8.5px;font-weight:700;letter-spacing:.18em;line-height:1.9;
+    display:flex;align-items:center;justify-content:center;transform:rotate(11deg);pointer-events:none}
+  #card h1{font-family:Georgia,'Times New Roman',serif;font-weight:600;
+    background:linear-gradient(180deg,#fff8ea,#ffc978);-webkit-background-clip:text;background-clip:text}
+  #card h2{color:rgba(255,224,186,.92)}
+  .lvbtn{background:rgba(38,27,58,.42);border-color:rgba(255,226,178,.26)}
+  .lvbtn.sel{border-color:rgba(255,154,102,.95);background:rgba(255,122,77,.16);
+    box-shadow:inset 0 0 0 1px rgba(255,154,102,.4)}
+  .shopitem{background:rgba(38,27,58,.40);border-color:rgba(255,226,178,.18)}
+  #takeoff{border-color:rgba(255,154,102,.85);background:rgba(255,122,77,.18)}
+  #takeoff:hover{background:rgba(255,122,77,.34)}
+  #bossFill{background:linear-gradient(90deg,#ff5a3c,#ffb347)}
 </style>
 </head>
 <body>
@@ -224,61 +251,68 @@ function fbm(x, z) { return vnoise(x, z) * 0.55 + vnoise(x * 2.13, z * 2.13) * 0
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
 /* ---------- palettes ---------- */
+/* === ART v7 === hand-painted canyon courier: each stage is one painting,
+   4-5 hues only (grey-blue rock / ochre / sage / cream) + ONE accent
+   (the courier's coral-orange). ridge* = silhouette layers, cloudShade =
+   flat illustration cloud belly. */
 const PAL = {
-  dusk: { skyTop: [0.30, 0.36, 0.72], skyMid: [0.78, 0.52, 0.72], skyHor: [1.05, 0.72, 0.50], fog: [0.86, 0.62, 0.66], fogD: 0.00095,
-          sunDir: [-0.20, 0.26, -1], sunCol: [1.05, 0.74, 0.50], amb: 0.52, diff: 0.82, night: 0,
-          ambSky: [0.62, 0.56, 0.86], ambGnd: [0.52, 0.40, 0.34], exp: 1.0, bloom: 0.30, bloomTh: 0.88, shade: 0.55, snow: [0.98, 0.86, 0.80],
-          grass: [[0.36, 0.58, 0.36], [0.46, 0.66, 0.38], [0.62, 0.70, 0.40], [0.40, 0.62, 0.44]],
-          rock: [[0.76, 0.52, 0.44], [0.86, 0.62, 0.48], [0.66, 0.46, 0.44], [0.92, 0.70, 0.54]],
-          tree: [0.16, 0.44, 0.32], river: [0.42, 0.70, 0.84], cloud: [1.02, 0.82, 0.76] },
-  day:  { skyTop: [0.13, 0.40, 0.88], skyMid: [0.40, 0.64, 0.94], skyHor: [0.78, 0.88, 0.98], fog: [0.70, 0.81, 0.94], fogD: 0.00068,
-          sunDir: [0.45, 0.85, -0.6], sunCol: [1.04, 0.99, 0.88], amb: 0.34, diff: 1.08, night: 0,
-          ambSky: [0.48, 0.62, 0.92], ambGnd: [0.40, 0.38, 0.28], exp: 1.00, bloom: 0.45, bloomTh: 0.88, shade: 0.80, snow: [0.97, 0.98, 1.0],
-          grass: [[0.17, 0.44, 0.17], [0.29, 0.52, 0.19], [0.46, 0.56, 0.24], [0.21, 0.48, 0.24]],
-          rock: [[0.45, 0.29, 0.20], [0.58, 0.38, 0.25], [0.35, 0.23, 0.17], [0.64, 0.46, 0.30]],
-          tree: [0.12, 0.38, 0.20], river: [0.16, 0.42, 0.60], cloud: [1, 1, 1] },
-  night:{ skyTop: [0.05, 0.08, 0.28], skyMid: [0.16, 0.20, 0.48], skyHor: [0.42, 0.36, 0.62], fog: [0.30, 0.30, 0.54], fogD: 0.00105,
-          sunDir: [0.4, 0.55, -0.8], sunCol: [0.72, 0.82, 1.0], amb: 0.50, diff: 0.70, night: 1,
-          ambSky: [0.24, 0.33, 0.60], ambGnd: [0.13, 0.15, 0.23], exp: 1.0, bloom: 0.42, bloomTh: 0.74, shade: 0.42, snow: [0.72, 0.80, 0.98],
-          grass: [[0.16, 0.34, 0.30], [0.20, 0.40, 0.32], [0.26, 0.44, 0.34], [0.18, 0.38, 0.36]],
-          rock: [[0.36, 0.34, 0.52], [0.44, 0.40, 0.58], [0.30, 0.30, 0.48], [0.52, 0.48, 0.64]],
-          tree: [0.10, 0.30, 0.28], river: [0.30, 0.52, 0.78], cloud: [0.62, 0.66, 0.90] }
+  dusk: { skyTop: [0.12, 0.17, 0.44], skyMid: [0.56, 0.32, 0.55], skyHor: [1.12, 0.64, 0.34], fog: [0.80, 0.52, 0.45], fogD: 0.00076,
+          sunDir: [0.36, 0.34, -1], sunCol: [1.16, 0.72, 0.42], amb: 0.50, diff: 0.86, night: 0,
+          ambSky: [0.45, 0.42, 0.72], ambGnd: [0.48, 0.34, 0.26], exp: 1.02, bloom: 0.22, bloomTh: 0.92, shade: 0.50, snow: [0.98, 0.84, 0.72],
+          grass: [[0.30, 0.52, 0.33], [0.38, 0.58, 0.34], [0.55, 0.62, 0.36], [0.26, 0.48, 0.37]],
+          rock: [[0.45, 0.47, 0.60], [0.68, 0.50, 0.40], [0.35, 0.37, 0.54], [0.80, 0.62, 0.46]],
+          tree: [0.10, 0.34, 0.30], river: [0.38, 0.64, 0.74], cloud: [1.08, 0.74, 0.62],
+          cloudShade: [0.44, 0.34, 0.54], ridgeFar: [0.36, 0.31, 0.54], ridgeNear: [0.25, 0.22, 0.43], ridgeCap: [0.98, 0.78, 0.62] },
+  day:  { skyTop: [0.20, 0.48, 0.86], skyMid: [0.48, 0.70, 0.94], skyHor: [0.92, 0.92, 0.94], fog: [0.72, 0.82, 0.94], fogD: 0.00066,
+          sunDir: [0.45, 0.85, -0.6], sunCol: [1.05, 0.99, 0.88], amb: 0.36, diff: 1.05, night: 0, day: 1,
+          ambSky: [0.48, 0.62, 0.92], ambGnd: [0.42, 0.40, 0.30], exp: 1.00, bloom: 0.24, bloomTh: 0.92, shade: 0.72, snow: [0.97, 0.98, 1.0],
+          grass: [[0.30, 0.54, 0.30], [0.40, 0.60, 0.32], [0.56, 0.64, 0.36], [0.34, 0.56, 0.38]],
+          rock: [[0.54, 0.50, 0.56], [0.72, 0.54, 0.42], [0.42, 0.40, 0.50], [0.84, 0.66, 0.48]],
+          tree: [0.12, 0.40, 0.28], river: [0.30, 0.62, 0.78], cloud: [1.02, 1.0, 0.98],
+          cloudShade: [0.62, 0.70, 0.90], ridgeFar: [0.52, 0.60, 0.84], ridgeNear: [0.40, 0.48, 0.74], ridgeCap: [0.97, 0.98, 1.0] },
+  night:{ skyTop: [0.03, 0.05, 0.20], skyMid: [0.10, 0.14, 0.38], skyHor: [0.36, 0.28, 0.54], fog: [0.21, 0.23, 0.45], fogD: 0.00098,
+          sunDir: [0.36, 0.46, -0.85], sunCol: [0.80, 0.88, 1.06], amb: 0.47, diff: 0.68, night: 1,
+          ambSky: [0.20, 0.28, 0.55], ambGnd: [0.10, 0.12, 0.20], exp: 1.02, bloom: 0.38, bloomTh: 0.74, shade: 0.40, snow: [0.72, 0.80, 0.98],
+          grass: [[0.13, 0.31, 0.29], [0.16, 0.36, 0.31], [0.20, 0.40, 0.33], [0.14, 0.33, 0.34]],
+          rock: [[0.31, 0.31, 0.51], [0.39, 0.37, 0.59], [0.25, 0.25, 0.43], [0.47, 0.45, 0.65]],
+          tree: [0.07, 0.25, 0.25], river: [0.30, 0.52, 0.80], cloud: [0.56, 0.61, 0.89],
+          cloudShade: [0.30, 0.34, 0.58], ridgeFar: [0.13, 0.15, 0.33], ridgeNear: [0.09, 0.11, 0.25], ridgeCap: [0.62, 0.70, 0.92] }
 };
-PAL.snow = { skyTop: [0.38, 0.60, 0.94], skyHor: [0.94, 0.92, 0.98], fog: [0.86, 0.88, 0.98], fogD: 0.00095,
-          sunDir: [0.55, 0.72, -0.65], sunCol: [1.02, 0.96, 0.88], amb: 0.66, diff: 0.66, night: 0,
-          grass: [[0.90, 0.93, 0.99], [0.84, 0.89, 0.98], [0.94, 0.96, 1.0], [0.80, 0.86, 0.96]],
-          rock: [[0.58, 0.62, 0.80], [0.68, 0.70, 0.86], [0.50, 0.56, 0.76], [0.78, 0.80, 0.92]],
-          tree: [0.14, 0.42, 0.36], river: [0.62, 0.84, 0.98], cloud: [1, 1, 1] };
-PAL.desert = { skyTop: [0.36, 0.62, 0.94], skyHor: [1.02, 0.86, 0.64], fog: [0.96, 0.84, 0.66], fogD: 0.00085,
-          sunDir: [-0.35, 0.95, -0.55], sunCol: [1.05, 0.95, 0.80], amb: 0.60, diff: 0.88, night: 0,
-          grass: [[0.88, 0.72, 0.44], [0.82, 0.64, 0.38], [0.93, 0.78, 0.52], [0.78, 0.60, 0.36]],
-          rock: [[0.72, 0.46, 0.30], [0.80, 0.55, 0.36], [0.62, 0.38, 0.26], [0.86, 0.64, 0.44]],
-          tree: [0.30, 0.48, 0.26], river: [0.20, 0.55, 0.62], cloud: [1.0, 0.97, 0.92] };
-PAL.storm = { skyTop: [0.26, 0.30, 0.54], skyHor: [0.66, 0.62, 0.78], fog: [0.58, 0.56, 0.72], fogD: 0.00125,
-          sunDir: [0.3, 0.5, -0.8], sunCol: [0.72, 0.74, 0.92], amb: 0.44, diff: 0.62, night: 0,
-          grass: [[0.16, 0.28, 0.20], [0.20, 0.32, 0.21], [0.26, 0.34, 0.22], [0.18, 0.30, 0.24]],
-          rock: [[0.30, 0.27, 0.36], [0.38, 0.34, 0.44], [0.24, 0.22, 0.30], [0.46, 0.42, 0.52]],
-          tree: [0.06, 0.18, 0.12], river: [0.20, 0.34, 0.48], cloud: [0.52, 0.54, 0.68] };
-/* visual-system fields for the campaign palettes (sky gradient, hemisphere
-   ambient, bloom/ACES, shadow strength, shader snow colour, bright-day flag) */
-Object.assign(PAL.snow,   { skyMid: [0.48,0.66,0.94], ambSky: [0.55,0.66,0.95], ambGnd: [0.62,0.68,0.85],
-                            exp: 0.98, bloom: 0.42, bloomTh: 0.90, shade: 0.78, snow: [0.97,0.98,1.0], day: 1 });
-Object.assign(PAL.desert, { skyMid: [0.55,0.72,0.94], ambSky: [0.52,0.64,0.92], ambGnd: [0.62,0.50,0.34],
-                            exp: 1.00, bloom: 0.48, bloomTh: 0.88, shade: 0.82, snow: [0.98,0.88,0.70], day: 1 });
-Object.assign(PAL.storm,  { skyMid: [0.20,0.21,0.38], ambSky: [0.34,0.36,0.55], ambGnd: [0.22,0.22,0.28],
-                            exp: 1.02, bloom: 0.70, bloomTh: 0.68, shade: 0.60, snow: [0.80,0.82,0.95] });
-PAL.day.day = 1;
+PAL.snow = { skyTop: [0.22, 0.46, 0.86], skyMid: [0.54, 0.71, 0.95], skyHor: [0.99, 0.90, 0.80], fog: [0.80, 0.85, 0.95], fogD: 0.00078,
+          sunDir: [0.52, 0.60, -0.68], sunCol: [1.06, 0.94, 0.80], amb: 0.62, diff: 0.74, night: 0, day: 1,
+          ambSky: [0.55, 0.66, 0.95], ambGnd: [0.62, 0.68, 0.85], exp: 0.99, bloom: 0.24, bloomTh: 0.94, shade: 0.62,
+          snow: [0.97, 0.98, 1.0],
+          grass: [[0.90, 0.93, 0.99], [0.84, 0.89, 0.98], [0.94, 0.96, 1.0], [0.78, 0.86, 0.90]],
+          rock: [[0.48, 0.54, 0.72], [0.60, 0.64, 0.80], [0.38, 0.44, 0.64], [0.73, 0.77, 0.89]],
+          tree: [0.08, 0.33, 0.33], river: [0.56, 0.80, 0.94], cloud: [1.02, 1.0, 1.0],
+          cloudShade: [0.63, 0.71, 0.91], ridgeFar: [0.58, 0.68, 0.90], ridgeNear: [0.43, 0.55, 0.81], ridgeCap: [0.98, 0.98, 1.0] };
+PAL.desert = { skyTop: [0.22, 0.55, 0.86], skyMid: [0.55, 0.76, 0.92], skyHor: [1.03, 0.82, 0.58], fog: [0.94, 0.78, 0.58], fogD: 0.00080,
+          sunDir: [-0.32, 0.82, -0.52], sunCol: [1.09, 0.94, 0.76], amb: 0.58, diff: 0.90, night: 0, day: 1,
+          ambSky: [0.48, 0.60, 0.88], ambGnd: [0.62, 0.48, 0.32], exp: 1.0, bloom: 0.24, bloomTh: 0.92, shade: 0.74,
+          snow: [0.98, 0.88, 0.70],
+          grass: [[0.88, 0.70, 0.42], [0.82, 0.62, 0.36], [0.93, 0.77, 0.50], [0.76, 0.56, 0.34]],
+          rock: [[0.70, 0.42, 0.28], [0.80, 0.52, 0.34], [0.58, 0.34, 0.24], [0.87, 0.63, 0.42]],
+          tree: [0.32, 0.48, 0.24], river: [0.16, 0.58, 0.62], cloud: [1.02, 0.97, 0.90],
+          cloudShade: [0.68, 0.64, 0.80], ridgeFar: [0.77, 0.57, 0.43], ridgeNear: [0.65, 0.45, 0.35], ridgeCap: [0.96, 0.82, 0.60] };
+PAL.storm = { skyTop: [0.17, 0.19, 0.40], skyMid: [0.33, 0.33, 0.54], skyHor: [0.62, 0.60, 0.73], fog: [0.50, 0.50, 0.65], fogD: 0.00128,
+          sunDir: [0.25, 0.42, -0.82], sunCol: [0.82, 0.86, 1.02], amb: 0.43, diff: 0.62, night: 0,
+          ambSky: [0.32, 0.36, 0.55], ambGnd: [0.20, 0.20, 0.26], exp: 1.02, bloom: 0.44, bloomTh: 0.72, shade: 0.52,
+          snow: [0.80, 0.82, 0.95],
+          grass: [[0.21, 0.35, 0.29], [0.25, 0.38, 0.30], [0.30, 0.42, 0.32], [0.23, 0.36, 0.34]],
+          rock: [[0.37, 0.35, 0.47], [0.45, 0.43, 0.55], [0.29, 0.28, 0.39], [0.53, 0.51, 0.61]],
+          tree: [0.08, 0.23, 0.19], river: [0.25, 0.43, 0.57], cloud: [0.63, 0.65, 0.79],
+          cloudShade: [0.35, 0.36, 0.51], ridgeFar: [0.29, 0.29, 0.45], ridgeNear: [0.21, 0.21, 0.35], ridgeCap: [0.72, 0.74, 0.86] };
 /* ---------- campaign: 5 stages, each with palette, terrain, objective, boss ---------- */
 const LEVELS = [
-  { name: "CANYON DUSK",  sub: "Dusk patrol",   pal: "dusk",   hMul: 1.0,  obj: "kills",   need: 6,
+  { name: "CANYON DUSK",  sub: "Dusk mail route",   pal: "dusk",   hMul: 1.0,  obj: "kills",   need: 6,
     objLabel: "SPLASH 6 HOSTILES", boss: "blimp",    bossName: "SKY PIRATE BLIMP",  wave: 3, pirate: 0.18 },
-  { name: "SNOW PEAKS",   sub: "Frozen supply run", pal: "snow", hMul: 1.38, obj: "deliver", need: 2,
+  { name: "SNOW PEAKS",   sub: "Frozen mail route", pal: "snow", hMul: 1.38, obj: "deliver", need: 2,
     objLabel: "DELIVER 2 CARGO DROPS", boss: "fortress", bossName: "FROST FORTRESS", wave: 3, pirate: 0.25, snow: 1 },
-  { name: "DESERT NOON",  sub: "Canyon grand prix", pal: "desert", hMul: 0.58, obj: "race", need: 2,
+  { name: "DESERT NOON",  sub: "Desert post road", pal: "desert", hMul: 0.58, obj: "race", need: 2,
     objLabel: "OVERTAKE RIVAL ×2", boss: "blimp",    bossName: "DUNE RAIDER BLIMP",  wave: 4, pirate: 0.3, desert: 1 },
-  { name: "NIGHT CITY",   sub: "Neon intercept", pal: "night",  hMul: 0.82, obj: "kills",   need: 10,
-    objLabel: "SPLASH 10 HOSTILES", boss: "fortress", bossName: "NEON DREADNOUGHT",  wave: 4, pirate: 0.38, city: 1 },
-  { name: "STORM RIDGE",  sub: "Final stand",   pal: "storm",  hMul: 1.18, obj: "survive", need: 75,
+  { name: "NIGHT CITY",   sub: "Lantern mail route", pal: "night",  hMul: 0.82, obj: "kills",   need: 10,
+    objLabel: "SPLASH 10 HOSTILES", boss: "fortress", bossName: "THE LANTERN THIEF",  wave: 4, pirate: 0.38, city: 1 },
+  { name: "STORM RIDGE",  sub: "Storm mail route",   pal: "storm",  hMul: 1.18, obj: "survive", need: 75,
     objLabel: "SURVIVE 75s IN THE STORM", boss: "fortress", bossName: "STORM LEVIATHAN", wave: 5, pirate: 0.45, stormy: 1 }
 ];
 let LVL = LEVELS[0], campLevel = 1;
@@ -304,7 +338,7 @@ const UP_DEFS = [
   { id: "nitro",  icon: "", name: "NITRO",   desc: "+tank, slower drain", costs: [100, 200, 360, 600, 950] }
 ];
 const PAINTS = [
-  { name: "Sunset",  scheme: [[1.0, 0.50, 0.16], [1.0, 0.97, 0.91], [0.12, 0.20, 0.52]], css: "linear-gradient(135deg,#ff801f 55%,#fff6e0 55%)" },
+  { name: "Courier", scheme: [[0.97, 0.37, 0.15], [1.0, 0.96, 0.88], [0.13, 0.20, 0.48]], css: "linear-gradient(135deg,#f75e26 55%,#fff6e0 55%)" },  // ART v7 coral accent
   { name: "Lagoon",  scheme: [[0.08, 0.72, 0.72], [0.93, 0.99, 1.0], [0.48, 0.20, 0.78]], css: "linear-gradient(135deg,#14b8b8 55%,#eefcff 55%)" },
   { name: "Crimson", scheme: [[0.85, 0.14, 0.20], [0.16, 0.16, 0.20], [1.0, 0.78, 0.20]], css: "linear-gradient(135deg,#d92433 55%,#29292e 55%)" },
   { name: "Royal",   scheme: [[0.48, 0.24, 0.90], [1.0, 0.84, 0.30], [0.10, 0.12, 0.34]], css: "linear-gradient(135deg,#7a3de6 55%,#ffd64d 55%)" }
@@ -411,14 +445,20 @@ const MESH = program(`
       float slope = 1.0 - clamp(N0.y, 0.0, 1.0);
       float fade = exp(-dist * 0.0035);              // micro detail fades with range
       float n1 = fbm(vWorld.xz * 0.16);
-      float n2 = noise(vWorld.xz * 1.35);
-      float n3 = noise(vWorld.xz * 5.2);
-      albedo *= 0.93 + 0.16 * n1;                    // large patchiness
-      albedo *= 1.0 + (n2 - 0.5) * 0.14 * fade;      // mid grain
-      albedo *= 1.0 + (n3 - 0.5) * 0.10 * fade;      // fine grit
-      // strata banding on steep rock
-      float strata = sin(vWorld.y * 0.72 + n1 * 7.0);
-      albedo *= 1.0 + strata * 0.08 * smoothstep(0.25, 0.7, slope);
+      /* === ART v7 === hand-painted rock: broad brush washes stretched along
+         the canyon, flat colour, ink strata lines, diagonal hatching in the
+         shade — no photographic grit. */
+      float brush = fbm(vec2(vWorld.x * 0.10, vWorld.z * 0.022));
+      albedo *= 0.90 + 0.20 * brush;                 // broad paint wash
+      albedo *= 0.97 + 0.06 * n1;
+      float strataPh = vWorld.y * 0.55 + n1 * 6.0;
+      float strata = sin(strataPh);
+      albedo *= 1.0 + strata * 0.07 * smoothstep(0.25, 0.7, slope);
+      float inkLine = smoothstep(0.86, 0.99, sin(strataPh + 1.57));
+      albedo *= 1.0 - inkLine * 0.34 * smoothstep(0.30, 0.65, slope) * fade;  // ink crack lines
+      float hatch = smoothstep(0.55, 0.95, sin((vWorld.x + vWorld.z) * 2.6 + vWorld.y * 1.4 + n1 * 9.0));
+      float hatchM = smoothstep(0.45, 0.80, slope) * fade;
+      albedo *= 1.0 - hatch * hatchM * 0.16;         // engraved shade hatching
       // exposed rock on steep faces, scree tint at mid slope
       vec3 rockTint = albedo * vec3(1.06, 0.92, 0.82) + vec3(0.05, 0.02, 0.0);
       albedo = mix(albedo, rockTint, smoothstep(0.38, 0.72, slope) * 0.55);
@@ -428,17 +468,17 @@ const MESH = program(`
       albedo = mix(albedo, albedo * vec3(1.18, 1.10, 0.72), flat_ * smoothstep(0.55, 0.8, meadow) * 0.6 * uMeadow);
       float speck = step(0.93, noise(vWorld.xz * 7.0));
       albedo += flat_ * speck * vec3(0.10, 0.13, 0.03) * fade * uMeadow;
-      float dirt = smoothstep(0.68, 0.85, noise(vWorld.xz * 0.30 + 90.0));
+      float dirt = smoothstep(0.72, 0.88, noise(vWorld.xz * 0.30 + 90.0));
       albedo = mix(albedo, vec3(0.42, 0.33, 0.22) * (0.4 + 0.6 * max(albedo.g, 0.25)),
-                   flat_ * dirt * 0.45 * fade * uMeadow);
+                   flat_ * dirt * 0.28 * fade * uMeadow);
       // snow on high, gentler ground
       float snowM = smoothstep(uSnowY, uSnowY + 30.0, vWorld.y + (n1 - 0.5) * 22.0)
                   * smoothstep(0.62, 0.28, slope);
       albedo = mix(albedo, uSnow, snowM * 0.92);
       // normal perturbation (rock roughness / grass tufts)
-      vec3 pert = vec3(noise(vWorld.xz * 1.15) - 0.5, 0.0,
-                       noise(vWorld.zx * 1.15 + 31.0) - 0.5);
-      N = normalize(N0 + pert * (0.10 + 0.30 * slope) * fade * (1.0 - snowM * 0.7));
+      vec3 pert = vec3(noise(vWorld.xz * 0.55) - 0.5, 0.0,
+                       noise(vWorld.zx * 0.55 + 31.0) - 0.5);
+      N = normalize(N0 + pert * (0.05 + 0.16 * slope) * fade * (1.0 - snowM * 0.7));
     } else if (uDetail > 1.5 && uDetail < 2.5) {    /* ---- river ---- */
       float flow = fbm(vec2(vWorld.x * 0.55, vWorld.z * 0.10 + uTime * 1.15));
       float ripple = noise(vec2(vWorld.x * 2.6, vWorld.z * 0.85 + uTime * 3.4));
@@ -448,6 +488,11 @@ const MESH = program(`
       float foam = smoothstep(0.74, 0.94, ripple) * 0.5
                  + smoothstep(0.80, 0.97, noise(vec2(vWorld.x * 4.2, vWorld.z * 1.6 + uTime * 5.0))) * 0.35;
       albedo += vec3(0.85, 0.92, 0.95) * foam * (0.35 + 0.65 * (1.0 - uNight));
+      /* === ART v7 === painted sun-path: broken gold dashes on the water */
+      vec3 rdir = normalize(vWorld - uCam);
+      float sunPath = pow(max(dot(rdir, normalize(vec3(uSun.x, 0.0, uSun.z))), 0.0), 24.0);
+      float dash = smoothstep(0.45, 0.9, noise(vec2(vWorld.x * 1.4, vWorld.z * 0.55 + uTime * 1.6)));
+      albedo += uSunCol * sunPath * dash * (uNight > 0.5 ? 0.55 : 0.95);
       N = normalize(N0 + vec3(ripple - 0.5, 0.0, flow - 0.5) * 0.42);
       specPow = 110.0; specAmt = max(uSparkle, 0.85);
     } else if (uDetail > 2.5) {                     /* ---- waterfall sheet ---- */
@@ -461,9 +506,19 @@ const MESH = program(`
     vec3 hemi = mix(uAmbGnd, uAmbSky, N.y * 0.5 + 0.5) * uAmb;
     float ndl = dot(N, uSun);
     float dif = clamp((ndl + 0.42) / 1.42, 0.0, 1.0);
-    dif = mix(dif, floor(dif * 3.0 + 0.5) / 3.0, 0.55);  // illustration tone bands
+    /* === ART v7 === 4-step hand-painted tone bands */
+    dif = mix(dif, floor(dif * 4.0 + 0.5) / 4.0, 0.78);
     float sh = shadowFactor(N0);
     vec3 col = albedo * (hemi * mix(0.66, 1.0, sh) + uDiff * dif * uSunCol * sh);
+    /* === ART v7 === ink edge: fresnel darkening reads as a drawn outline;
+       terrain gets a whisper, objects/planes get the full line */
+    float ndv = abs(dot(N0, V));
+    float inkAmt = (uDetail > 0.5 && uDetail < 1.5) ? 0.13 : 0.34;
+    col *= 1.0 - smoothstep(0.62, 0.97, 1.0 - ndv) * inkAmt * exp(-dist * 0.0016);
+    /* === ART v7 === backlight rim when flying toward the sun/moon */
+    vec3 vd0 = (vWorld - uCam) / max(dist, 0.001);
+    float back = pow(max(dot(vd0, uSun), 0.0), 3.0);
+    col += uSunCol * pow(1.0 - ndv, 3.0) * back * 0.55 * sh;
     // specular (water glints / glossy paint)
     float spec = pow(max(dot(reflect(-uSun, N), V), 0.0), specPow) * specAmt * sh;
     float glint = sin(vWorld.x * 12.9 + sin(vWorld.z * 0.9) * 3.1) * sin(vWorld.z * 11.3 + uTime * 2.2);
@@ -505,11 +560,22 @@ const SKY = program(`
     vec3 col = mix(uHor, uMid, smoothstep(0.0, 0.16, h));
     col = mix(col, uTop, pow(smoothstep(0.05, 0.52, h), 0.85));
     float sd = max(dot(dir, uSun), 0.0);
+    /* === ART v7 === flat illustration sky: horizontal paint strata bands */
+    float bandN = noise(vec2(atan(dir.x, -dir.z) * 2.6, h * 22.0));
+    float strata = smoothstep(0.55, 0.85, sin(h * 46.0 + bandN * 5.0) * 0.5 + 0.5);
+    col = mix(col, uHor, strata * smoothstep(0.42, 0.08, h) * 0.16);
+    col = mix(col, uTop, strata * smoothstep(0.10, 0.45, h) * 0.10);
     // horizon glow concentrated around the sun azimuth
     col += uSunCol * pow(1.0 - abs(h), 6.0) * (0.10 + 0.30 * pow(sd, 3.0));
-    // sun disc + corona + wide halo
-    col += uSunCol * (smoothstep(0.9993, 0.9997, sd) * 2.3
-                    + pow(sd, 700.0) * 0.85 + pow(sd, 80.0) * 0.34 + pow(sd, 6.0) * 0.14);
+    /* === ART v7 === the big painted sun: flat cream disc, ink-thin rim,
+       posterised halo rings — the composition anchor of every stage */
+    float disc = smoothstep(0.9976, 0.9984, sd);
+    float rim = smoothstep(0.9962, 0.9976, sd) - disc;
+    float rings = floor(pow(sd, 14.0) * 5.0) / 5.0;
+    col += uSunCol * rings * 0.16 * (uNight > 0.5 ? 0.35 : 1.0);
+    col = mix(col, mix(uSunCol, vec3(1.0, 0.97, 0.90), 0.72) * (uNight > 0.5 ? 0.92 : 1.55), disc);
+    col += uSunCol * rim * 0.55;
+    col += uSunCol * (pow(sd, 90.0) * 0.30 + pow(sd, 6.0) * 0.12);
     if (uNight > 0.5 && dir.y > 0.015) {
       // stars (two layers, twinkle)
       for (int L = 0; L < 2; L++) {
@@ -532,7 +598,7 @@ const SKY = program(`
       vec3 aur = mix(vec3(0.10, 0.95, 0.45), vec3(0.45, 0.30, 0.95),
                      smoothstep(0.30, 0.72, dir.y));
       col += aur * band * rays * curtain * 0.26;
-      col += vec3(0.80, 0.88, 1.0) * pow(sd, 1600.0) * 1.5;   // moon
+      /* === ART v7 === full painted moon: flat cream disc above the lanterns */
       col += vec3(0.35, 0.45, 0.75) * pow(sd, 90.0) * 0.20;
     }
     col += (hash(vXY * 913.7) - 0.5) / 255.0;   // dither vs banding
@@ -587,7 +653,7 @@ const COMPOSITE = program(POSTQ, `
     vec2 d = uv - 0.5;
     float r2 = dot(d, d);
     // chromatic aberration grows with speed toward the edges
-    vec2 ca = d * r2 * (0.0016 + 0.0075 * uSpeed);
+    vec2 ca = d * r2 * (0.0008 + 0.0040 * uSpeed);   // ART v7: calmer edges
     vec3 col;
     col.r = texture2D(uScene, uv + ca).r;
     col.g = texture2D(uScene, uv).g;
@@ -617,10 +683,14 @@ const COMPOSITE = program(POSTQ, `
     col = aces(col * uExp);
     // saturation + gentle contrast grade
     float l = luma(col);
-    col = mix(vec3(l), col, 1.10 + 0.05 * uNight);
-    col = (col - 0.5) * 1.045 + 0.5;
+    col = mix(vec3(l), col, 1.05 + 0.04 * uNight);   // ART v7: limited palette stays limited
+    col = (col - 0.5) * 1.03 + 0.5;
+    col *= vec3(1.015, 1.0, 0.985);                  // ART v7: warm paper white
     // vignette deepens with speed
-    col *= 1.0 - (0.30 + 0.34 * uSpeed) * smoothstep(0.16, 0.62, r2);
+    col *= 1.0 - (0.20 + 0.26 * uSpeed) * smoothstep(0.16, 0.62, r2);
+    /* === ART v7 === paper grain, the print texture of the whole game */
+    float gr = fract(sin(dot(vUV * vec2(913.7, 717.3), vec2(127.1, 311.7))) * 43758.5453);
+    col += (gr - 0.5) * 0.022;
     gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
   }`);
 const SPRITE = program(`
@@ -840,36 +910,44 @@ const TEX_GLOW = makeTex(128, 128, (g) => {
   const r = g.createRadialGradient(64, 64, 2, 64, 64, 64);
   r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.25, "rgba(255,255,255,.55)");
   r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
+/* === ART v7 === flat illustration cumulus: scalloped round puffs, flat
+   belly, one shade band, wind-stretched tail — drawn, not photographed */
 const TEX_CLOUD = makeTex(256, 128, (g) => {
-  const R = rng(42);
-  const puffs = [];
-  for (let i = 0; i < 46; i++) {
-    const x = 34 + R() * 188;
-    const y = 58 + R() * 30 - Math.abs(x - 128) * 0.13 - (R() < 0.3 ? 16 : 0);
-    puffs.push([x, y, 20 + R() * 38]);
+  const puffs = [[52,84,30],[86,72,38],[124,62,44],[162,68,40],[196,80,32],[222,90,22],
+                 [70,92,26],[110,88,34],[150,86,36],[186,92,28]];
+  for (const [x, y, r] of puffs) {
+    const gr = g.createRadialGradient(x, y, r * 0.55, x, y, r);
+    gr.addColorStop(0, "rgba(255,255,255,.95)");
+    gr.addColorStop(0.78, "rgba(255,255,255,.88)");
+    gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
   }
-  puffs.sort((a, b) => b[1] - a[1]);            // paint low puffs first
-  for (const [x, y, rad] of puffs) {
-    const r = g.createRadialGradient(x, y - rad * 0.42, 2, x, y, rad);
-    r.addColorStop(0, "rgba(255,255,255,.85)");
-    r.addColorStop(0.55, "rgba(248,248,252,.42)");
-    r.addColorStop(1, "rgba(240,242,250,0)");
-    g.fillStyle = r;
-    g.beginPath(); g.arc(x, y, rad, 0, TAU); g.fill();
-  }
-  // shaded belly + warm rim under the cloud
-  const b = g.createLinearGradient(0, 34, 0, 128);
-  b.addColorStop(0, "rgba(64,72,120,0)");
-  b.addColorStop(0.72, "rgba(70,78,128,.20)");
-  b.addColorStop(1, "rgba(58,64,112,.34)");
-  g.globalCompositeOperation = "source-atop"; g.fillStyle = b; g.fillRect(0, 0, 256, 128);
+  g.globalCompositeOperation = "source-atop";
+  const b = g.createLinearGradient(0, 52, 0, 112);
+  b.addColorStop(0, "rgba(90,100,160,0)");
+  b.addColorStop(0.78, "rgba(90,100,160,.12)");
+  b.addColorStop(1, "rgba(80,88,150,.34)");
+  g.fillStyle = b; g.fillRect(0, 0, 256, 128);
   g.globalCompositeOperation = "source-over";
 });
+/* === ART v7 === wind brush-stroke: tapered ink ribbon, dry-brush tail */
+const TEX_WIND = makeTex(256, 64, (g) => {
+  for (let i = 0; i < 26; i++) {
+    const t = i / 26, y = 32 + Math.sin(t * 5.2) * 7 * (1 - t * 0.5);
+    const w = Math.sin(Math.min(t * 1.15, 1) * Math.PI) * 9 + 1;
+    const gr = g.createLinearGradient(t * 256, 0, t * 256 + 22, 0);
+    gr.addColorStop(0, "rgba(255,252,244," + (0.75 * Math.sin(Math.min(t * 1.1, 1) * Math.PI)) + ")");
+    gr.addColorStop(1, "rgba(255,252,244,0)");
+    g.fillStyle = gr;
+    g.beginPath(); g.ellipse(t * 256 + 8, y, 16, w, 0, 0, TAU); g.fill();
+  }
+});
 const TEX_RUNWAY = makeTex(128, 512, (g) => {
-  g.fillStyle = "#3c4048"; g.fillRect(0, 0, 128, 512);
+  g.fillStyle = "#454a5e"; g.fillRect(0, 0, 128, 512);   // ART v7 slate-blue strip
   g.fillStyle = "rgba(255,255,255,.06)";
   for (let i = 0; i < 300; i++) g.fillRect(Math.random()*128, Math.random()*512, 2, 2);
-  g.fillStyle = "#f4f6f8"; g.fillRect(6, 0, 4, 512); g.fillRect(118, 0, 4, 512);
+  g.fillStyle = "#fff3dc"; g.fillRect(6, 0, 4, 512); g.fillRect(118, 0, 4, 512);
   for (let y = 10; y < 512; y += 64) g.fillRect(60, y, 8, 36);      // centerline
   for (let i = 0; i < 6; i++) g.fillRect(14 + i * 18, 8, 10, 52);   // threshold piano keys
   for (let i = 0; i < 6; i++) g.fillRect(14 + i * 18, 452, 10, 52);
@@ -991,40 +1069,49 @@ function terrainH(x, z) {
   if (dx < 50) return 1.2 * fbm(x * 0.03, z * 0.03) + Math.max(0, dx - 42) * 0.14;
   const t = clamp((dx - 50) / 78, 0, 1);
   let h = 96 * Math.pow(t, 1.55);
-  h += (fbm(x * 0.016 + 9, z * 0.016) - 0.5) * 34 * t;          // ridges & gullies
-  h += (fbm(x * 0.07, z * 0.07) - 0.5) * 7 * t;                  // rock detail
+  h += (fbm(x * 0.013 + 9, z * 0.013) - 0.5) * 36 * t;          // ART v7 broad painted masses
+  h += (fbm(x * 0.05, z * 0.05) - 0.5) * 3.2 * t;                // whisper of rock detail
   if (dx > 128) h += (dx - 128) * 0.16 + fbm(x * 0.01, z * 0.01) * 16; // plateau rise
   return h * LVL.hMul;
 }
 function terrainColor(x, z, h) {
+  /* === ART v7 === flat colour shapes: stepped strata bands alternating
+     grey-blue rock and ochre, sage wash with a hard painted edge, patchwork
+     valley fields with a rare poppy/lavender accent field */
   const dx = Math.abs(x - centerX(z));
   const n = fbm(x * 0.045 + 31, z * 0.045);
-  if (dx < 52 && h < 7) { // valley floor: patchwork fields
-    const cell = hash2(Math.floor((x + 200) / 38), Math.floor(z / 52));
-    const base = P.grass[Math.floor(cell * 4) % 4];
-    const v = 0.88 + n * 0.3;
+  if (dx < 52 && h < 7) {
+    const cell = hash2(Math.floor((x + 200) / 46), Math.floor(z / 64));
+    let base = P.grass[Math.floor(cell * 4) % 4];
+    if (!LVL.snow && !LVL.desert && !LVL.city && cell > 0.93)
+      base = cell > 0.965 ? [0.82, 0.34, 0.26] : [0.58, 0.48, 0.78];  // poppy / lavender field
+    const v = 0.94 + Math.floor(n * 3) * 0.05;
     return [base[0]*v, base[1]*v, base[2]*v];
   }
-  // illustration hills: sage grass washes over pastel rock bands
-  const band = Math.floor((h + n * 9) / 9.0);
+  const band = Math.floor((h + n * 10) / 15.0);
   const base = P.rock[Math.abs(band) % 4];
-  const v = 0.86 + n * 0.30;
+  const v = 0.92 + Math.floor(n * 4) * 0.045;
   let c = [base[0]*v, base[1]*v, base[2]*v];
-  const gmix = LVL.snow || LVL.desert ? 0 : clamp(1.05 - h / 70, 0, 0.85) * (0.55 + n * 0.7);
-  const g = P.grass[Math.floor(n * 7) % 4];
-  c = [lerp(c[0], g[0], gmix), lerp(c[1], g[1], gmix), lerp(c[2], g[2], gmix)];
+  if (!LVL.snow && !LVL.desert) {
+    const wash = clamp(1.02 - h / 66, 0, 0.85) * (0.5 + n * 0.75);
+    const gmix = Math.floor(wash * 3.2) / 3.2;                 // stepped sage wash edge
+    const g = P.grass[Math.floor(n * 7) % 4];
+    c = [lerp(c[0], g[0], gmix), lerp(c[1], g[1], gmix), lerp(c[2], g[2], gmix)];
+  }
+  if (!LVL.snow && !LVL.desert && dx > 104 && n > 0.56) {
+    const g = P.grass[0], m = Math.floor(clamp((n - 0.56) * 1.6, 0, 0.6) * 3) / 3;
+    c = [lerp(c[0], g[0], m), lerp(c[1], g[1], m), lerp(c[2], g[2], m)];
+  }
   const capH = LVL.snow ? 40 : 100;
-  if (h > capH) { const s = clamp((h - capH) / (LVL.snow ? 42 : 34), 0, LVL.snow ? 0.9 : 0.34);
+  if (h > capH) { const s2 = clamp((h - capH) / (LVL.snow ? 42 : 34), 0, LVL.snow ? 0.9 : 0.34);
     const cap = LVL.snow ? [0.96, 0.97, 1.0] : P.snow;
-    c = [lerp(c[0], cap[0], s), lerp(c[1], cap[1], s), lerp(c[2], cap[2], s)]; }
-  if (dx > 104 && n > 0.58) { const g = P.grass[0], m = clamp((n - 0.58) * 1.5, 0, 0.55);
-    c = [lerp(c[0], g[0], m), lerp(c[1], g[1], m), lerp(c[2], g[2], m)]; }
+    c = [lerp(c[0], cap[0], s2), lerp(c[1], cap[1], s2), lerp(c[2], cap[2], s2)]; }
   return c;
 }
 const SEG = 60, NSEG = 14;
 const XCOLS = [-260,-215,-180,-152,-130,-114,-100,-88,-78,-69,-61,-54,-48,-42,-36,-30,-24,-18,-12,-6,0,6,12,18,24,30,36,42,48,54,61,69,78,88,100,114,130,152,180,215,260];
 function buildChunk(segIdx) {
-  const z0 = segIdx * SEG, rows = 10;
+  const z0 = segIdx * SEG, rows = 13;  // ART v7 smoother silhouettes
   const g = new Geo(), river = new Geo(), veg = new Geo();
   const pt = (x, z) => [x, terrainH(x, z), -(z)];
   for (let r = 0; r < rows; r++) {
@@ -1046,39 +1133,69 @@ function buildChunk(segIdx) {
   const R = rng(segIdx * 7919 + 13);
   const lamps = [];
   const pine = (x, z, s) => {
+    /* === ART v7 === round-crowned storybook pine: two fat tiers + snow cap,
+       colour stepped to three teals so forests read as one painted shape */
     const y = terrainH(x, z);
-    veg.cyl(x, y - 0.3, -z, 0.34 * s, 0.20 * s, 2.6 * s, 5, [0.32, 0.21, 0.13], 'y');
-    const tv = 0.62 + R() * 0.8;
-    const tc = [P.tree[0] * tv, P.tree[1] * (0.72 + R() * 0.7), P.tree[2] * tv];
-    veg.cone(x, y + 1.5 * s, -z, 2.6 * s, 4.6 * s, 8, tc, LVL.snow ? [0.95, 0.97, 1.0] : null);
-    veg.cone(x, y + 3.9 * s, -z, 1.95 * s, 3.9 * s, 8, [tc[0]*1.12, tc[1]*1.14, tc[2]*1.08]);
-    veg.cone(x, y + 6.1 * s, -z, 1.25 * s, 3.2 * s, 7, [tc[0]*1.25, tc[1]*1.28, tc[2]*1.15],
-             LVL.snow ? [0.97, 0.98, 1.0] : null);
+    veg.cyl(x, y - 0.3, -z, 0.36 * s, 0.22 * s, 2.8 * s, 5, [0.34, 0.23, 0.15], 'y');
+    const tv = [0.82, 1.0, 1.18][Math.floor(R() * 3)];
+    const tc = [P.tree[0] * tv, P.tree[1] * tv, P.tree[2] * tv];
+    veg.sphere(x, y + 4.4 * s, -z, 2.7 * s, 2.5 * s, 2.7 * s, tc, 9);
+    veg.cone(x, y + 5.6 * s, -z, 1.9 * s, 3.6 * s, 8, [tc[0]*1.14, tc[1]*1.15, tc[2]*1.10],
+             LVL.snow ? [0.96, 0.97, 1.0] : null);
   };
   const roundTree = (x, z, s, autumn) => {
     const y = terrainH(x, z);
     veg.cyl(x, y - 0.3, -z, 0.30 * s, 0.42 * s, 3.0 * s, 5, [0.36, 0.25, 0.16], 'y');
-    const base = autumn ? [0.85, 0.42, 0.13] : [P.tree[0] * 1.5, P.tree[1] * 1.35, P.tree[2] * 1.3];
-    const v = 0.8 + R() * 0.45;
+    const base = autumn ? [0.86, 0.44, 0.16] : [P.tree[0] * 1.6, P.tree[1] * 1.42, P.tree[2] * 1.35];
+    const v = [0.88, 1.0, 1.12][Math.floor(R() * 3)];   // ART v7 stepped colour
     veg.sphere(x, y + 4.6 * s, -z, 2.5 * s, 2.2 * s, 2.5 * s,
                [base[0] * v, base[1] * v, base[2] * v], 9);
     veg.sphere(x + 1.4 * s, y + 3.6 * s, -z + 0.8 * s, 1.6 * s, 1.4 * s, 1.6 * s,
                [base[0] * v * 1.1, base[1] * v * 1.08, base[2] * v], 8);
   };
-  if (LVL.city) { // neon towers lining the valley, lit windows
+  if (LVL.city) {
+    /* === ART v7 === night mail-route city: indigo silhouette towers, warm
+       amber windows only, lantern strings + market stalls along the street —
+       a festival the courier flies through, not a neon grid */
     for (let i = 0; i < 10; i++) {
       const z = z0 + R() * SEG, side = R() < 0.5 ? -1 : 1;
       const x = centerX(z) + side * (52 + R() * 36), y = terrainH(x, z);
-      const w = 9 + R() * 8, hgt = 22 + R() * 42;
-      const body = [[0.42,0.44,0.70],[0.52,0.42,0.72],[0.36,0.54,0.74]][i % 3];
+      const w = 9 + R() * 8, hgt = 20 + R() * 44;
+      const body = [[0.20,0.22,0.44],[0.26,0.24,0.50],[0.16,0.20,0.40],[0.30,0.26,0.52]][i % 4];
       veg.box(x, y + hgt / 2, -z, w, hgt, w, body, R() * 0.5);
-      const winCols = [[1.45,1.15,0.62],[0.62,1.25,1.45],[1.45,0.72,1.25],[0.85,1.45,1.15]]; // HDR: blooms
+      veg.roof(x, y + hgt, -z, w + 0.8, 2.6 + R() * 2.4, w + 0.8,
+               [[0.55,0.24,0.20],[0.16,0.38,0.42],[0.62,0.42,0.18]][i % 3], 0);  // tiled cap
+      const winCols = [[1.45,1.05,0.52],[1.55,1.18,0.60],[1.38,0.88,0.42],[0.75,1.15,1.25]];
       for (let wy = 4; wy < hgt - 3; wy += 5.6) for (let wx = -1; wx <= 1; wx++) {
-        if (R() < 0.42) continue;
-        veg.box(x + wx * w * 0.28, y + wy, -z + w / 2 + 0.12, 1.5, 2.0, 0.24, winCols[Math.floor(R() * 4)]);
+        if (R() < 0.46) continue;
+        veg.box(x + wx * w * 0.28, y + wy, -z + w / 2 + 0.12, 1.5, 2.0, 0.24,
+                winCols[R() < 0.86 ? Math.floor(R() * 3) : 3]);
       }
-      veg.box(x, y + hgt + 0.3, -z, w + 0.5, 0.55, w + 0.5, winCols[i % 4]); // neon roofline
-      veg.box(x, y + hgt + 1.2, -z, 0.5, 2.6, 0.5, [2.2, 0.4, 0.45]); // beacon
+      veg.sphere(x, y + hgt + 3.6, -z, 0.55, 0.55, 0.55, [2.0, 0.55, 0.42], 7);  // beacon
+      lamps.push([x, y + hgt + 3.6, -z]);
+    }
+    // lantern strings sagging across the street + market stalls below
+    for (let k = 0; k < 3; k++) {
+      const z = z0 + 10 + k * 20 + R() * 6, cx = centerX(z);
+      const yTop = 26 + R() * 5;
+      for (let j = 0; j <= 10; j++) {
+        const t = j / 10, x = cx - 34 + t * 68;
+        const y = yTop - Math.sin(t * Math.PI) * 5.5;
+        const col = [[2.0,0.62,0.34],[2.0,1.30,0.55],[1.9,0.85,0.40]][j % 3];
+        veg.sphere(x, y, -z, 0.50, 0.64, 0.50, col, 8);
+        if (j % 3 === 0) lamps.push([x, y, -z]);
+      }
+    }
+    for (let i = 0; i < 6; i++) {  // night-market stalls, striped awnings
+      const z = z0 + R() * SEG, side = R() < 0.5 ? -1 : 1;
+      const x = centerX(z) + side * (24 + R() * 9), y = terrainH(x, z);
+      veg.box(x, y + 1.6, -z, 5.4, 3.2, 4.2, [0.52, 0.36, 0.24]);
+      const awn = [[0.85,0.32,0.24],[0.16,0.55,0.55],[0.92,0.66,0.24]][i % 3];
+      for (let st = 0; st < 4; st++)
+        veg.box(x - 2.7 + st * 1.8, y + 4.1, -z, 1.8, 0.35, 5.6,
+                st % 2 ? [0.96, 0.92, 0.84] : awn);
+      veg.sphere(x, y + 3.4, -z + 2.4, 0.5, 0.62, 0.5, [2.0, 1.25, 0.55], 7);
+      lamps.push([x, y + 3.4, -z + 2.4]);
     }
   }
   if (LVL.desert) { // cacti + mesas on the floor
@@ -1093,15 +1210,36 @@ function buildChunk(segIdx) {
       veg.cyl(x + 1.8 * s, y + 2.6 * s, -z, 0.42 * s, 0.4 * s, 1.7 * s, 6, cc, 'y');
     }
   }
-  for (let i = 0; i < (LVL.desert ? 30 : LVL.city ? 30 : 92); i++) {
+  if (LVL.desert && segIdx % 4 === 2) {
+    /* === ART v7 === flat-top mesa +驿道 signpost: the desert mail road */
+    const z = z0 + 30, side = R() < 0.5 ? -1 : 1;
+    const x = centerX(z) + side * (86 + R() * 30), y = terrainH(x, z);
+    veg.cyl(x, y - 2, -z, 26, 19, 20, 9, P.rock[2], 'y');
+    veg.cyl(x, y + 16, -z, 19.5, 18, 3.2, 9, P.rock[3], 'y');
+    veg.cyl(x, y + 19, -z, 12, 9, 7, 8, P.rock[1], 'y');
+  }
+  if (segIdx % 5 === 3 && !LVL.city) {
+    // mail-route signpost: post + two arrow boards + red ribbon
+    const z = z0 + 24 + R() * 12, x = centerX(z) + (R() < 0.5 ? -20 : 20);
+    const y = terrainH(x, z);
+    veg.cyl(x, y, -z, 0.22, 0.18, 5.6, 6, [0.40, 0.28, 0.17], 'y');
+    veg.box(x + 1.3, y + 4.9, -z, 3.4, 0.85, 0.18, [0.94, 0.88, 0.74]);
+    veg.box(x - 1.15, y + 3.9, -z, 2.9, 0.8, 0.18, [0.85, 0.36, 0.24]);
+    veg.sphere(x, y + 5.9, -z, 0.42, 0.42, 0.42, [1.9, 1.3, 0.6], 7);
+    lamps.push([x, y + 5.9, -z]);
+  }
+  for (let i = 0; i < (LVL.desert ? 26 : LVL.city ? 24 : 64); i++) {
     const z = z0 + R() * SEG, side = R() < 0.5 ? -1 : 1;
     const dx = 27 + Math.pow(R(), 1.25) * 158;
     const x = centerX(z) + side * dx;
     if (Math.abs(x - riverX(z)) < 12) continue;
+    /* === ART v7 === density with rhythm: forest clumps and clear meadows,
+       never an even sprinkle */
+    if (fbm(x * 0.02 + 7, z * 0.02) < 0.40 && dx > 52) continue;
     const h = terrainH(x, z); if (h > 92 * LVL.hMul) continue;
     const kind = R();
     if (dx < 52 && kind < 0.30 && !LVL.snow && !LVL.city) roundTree(x, z, 0.7 + R() * 0.8, R() < 0.22 && !LVL.desert);
-    else pine(x, z, 0.5 + Math.pow(R(), 1.4) * 1.35);
+    else pine(x, z, 0.65 + Math.pow(R(), 1.3) * 1.5);   // ART v7 fewer, bigger
   }
   // riverside willows
   for (let i = 0; i < 5; i++) {
@@ -1110,7 +1248,7 @@ function buildChunk(segIdx) {
     if (Math.abs(x - centerX(z)) > 50) continue;
     if (LVL.snow) pine(x, z, 0.8 + R() * 0.5); else roundTree(x, z, 0.85 + R() * 0.6, false);
   }
-  for (let i = 0; i < 26; i++) { // boulders + scree
+  for (let i = 0; i < 14; i++) { // ART v7 boulders, sparingly
     const z = z0 + R() * SEG, side = R() < 0.5 ? -1 : 1;
     const x = centerX(z) + side * (38 + R() * 72), s = 0.9 + R() * 3.4;
     veg.sphere(x, terrainH(x, z) + s * 0.28, -z, s, s * 0.72, s * (0.8 + R() * 0.4),
@@ -1137,7 +1275,9 @@ function buildChunk(segIdx) {
       const x = bx + (R() - 0.5) * 30, zz = z + (R() - 0.5) * 38, y = terrainH(x, zz);
       const yaw = R() * 0.9 - 0.45;
       const wall = [[0.93,0.87,0.75],[0.89,0.73,0.58],[0.82,0.84,0.88],[0.90,0.80,0.66]][i % 4];
-      const roofC = LVL.snow ? [0.94,0.96,1.0] : [[0.60,0.28,0.18],[0.48,0.24,0.20],[0.36,0.30,0.42]][i % 3];
+      /* === ART v7 === storybook roofs; in snow the roofs ARE the one red accent */
+      const roofC = LVL.snow ? [[0.78,0.26,0.20],[0.88,0.88,0.92],[0.70,0.22,0.18]][i % 3]
+                    : [[0.72,0.32,0.20],[0.18,0.46,0.48],[0.84,0.58,0.22],[0.52,0.30,0.48]][i % 4];
       const w = 6.4 + R() * 2.4, d = 8 + R() * 3, h = 4.4 + R() * 1.6;
       veg.box(x, y + h / 2, -zz, w, h, d, wall, yaw);
       veg.roof(x, y + h, -zz, w + 1.0, 2.6 + R(), d + 1.0, roofC, yaw);
@@ -1153,6 +1293,12 @@ function buildChunk(segIdx) {
       veg.box(x + (w / 2 + 0.06) * cs, y + 1.5, -zz - (w / 2 + 0.06) * sn,
               0.16, 3.0, 1.5, [0.40, 0.26, 0.16], yaw);
     }
+    /* === ART v7 === the village mailbox +驿站 awning: where the mail lands */
+    const mbx = bx - 8, mbz = z - 4, mby = terrainH(mbx, mbz);
+    veg.cyl(mbx, mby, -mbz, 0.16, 0.16, 1.7, 5, [0.36, 0.26, 0.18], 'y');
+    veg.box(mbx, mby + 2.1, -mbz, 1.5, 1.15, 1.9, [0.82, 0.24, 0.18]);
+    veg.box(mbx, mby + 2.75, -mbz, 1.6, 0.22, 2.0, [0.96, 0.92, 0.84]);
+    veg.box(mbx + 0.82, mby + 2.35, -mbz, 0.14, 0.7, 0.5, [1.9, 1.55, 0.6]);
     // church tower with glowing clock + lamp posts along the lane
     const tx = bx + 12, tz = z + 6, ty = terrainH(tx, tz);
     veg.box(tx, ty + 7, -tz, 5, 14, 5, [0.88, 0.84, 0.78]);
@@ -1218,6 +1364,18 @@ function buildChunk(segIdx) {
     veg.sphere(botX + side * 4, 1.6, -z + 3, 2.6, 1.8, 2.6, P.rock[2], 7);
     veg.sphere(botX - side * 4.5, 1.3, -z - 3, 2.0, 1.4, 2.0, P.rock[1], 7);
   }
+  if (segIdx % 11 === 5 && !LVL.city) {
+    /* === ART v7 === striped mail lighthouse on the ridge: route beacon */
+    const z = z0 + 30, side = (segIdx % 22 === 5) ? -1 : 1;
+    const x = centerX(z) + side * 74, y = terrainH(x, z);
+    for (let i = 0; i < 4; i++)
+      veg.cyl(x, y + i * 5.2, -z, 3.4 - i * 0.42, 3.0 - i * 0.42, 5.2, 10,
+              i % 2 ? [0.94, 0.90, 0.82] : [0.84, 0.32, 0.22], 'y');
+    veg.cyl(x, y + 20.8, -z, 2.0, 2.0, 2.6, 8, [0.20, 0.22, 0.34], 'y');
+    veg.sphere(x, y + 22.1, -z, 1.25, 1.25, 1.25, [2.2, 1.65, 0.75], 9);
+    veg.cone(x, y + 23.4, -z, 2.5, 2.8, 8, [0.72, 0.26, 0.20]);
+    lamps.push([x, y + 22.1, -z]);
+  }
   return { idx: segIdx, land: g.build(), river: river.build(), veg: veg.build(),
            lamps, mill, falls };
 }
@@ -1253,18 +1411,11 @@ function ridgeMesh(seed, baseH, col, snowCol) {
 }
 let ridgeFar = null, ridgeNear = null;
 function buildRidges() {
+  /* === ART v7 === two flat silhouette layers per stage (atmospheric
+     perspective as paint, not fog soup) */
   freeMesh(ridgeFar); freeMesh(ridgeNear);
-  const night = P.night > 0.5;
-  ridgeFar = ridgeMesh(7, 330 * LVL.hMul,
-    night ? [0.10,0.13,0.26] : LVL.snow ? [0.62,0.72,0.92] : LVL.desert ? [0.78,0.60,0.44] :
-    LVL.stormy ? [0.24,0.24,0.38] : [0.40,0.27,0.47],
-    night ? [0.55,0.62,0.85] : LVL.snow ? [0.97,0.98,1.0] : LVL.desert ? [0.95,0.82,0.62] :
-    LVL.stormy ? [0.55,0.56,0.72] : [0.98,0.82,0.78]);
-  ridgeNear = ridgeMesh(23, 210 * LVL.hMul,
-    night ? [0.07,0.09,0.19] : LVL.snow ? [0.50,0.62,0.86] : LVL.desert ? [0.68,0.50,0.36] :
-    LVL.stormy ? [0.18,0.18,0.30] : [0.31,0.20,0.39],
-    night ? [0.42,0.50,0.74] : LVL.snow ? [0.92,0.95,1.0] : LVL.desert ? [0.90,0.74,0.52] :
-    LVL.stormy ? [0.46,0.47,0.62] : [0.92,0.74,0.70]);
+  ridgeFar = ridgeMesh(7, 330 * LVL.hMul, P.ridgeFar, P.ridgeCap);
+  ridgeNear = ridgeMesh(23, 205 * LVL.hMul, P.ridgeNear, P.ridgeCap);
 }
 buildRidges();
 
@@ -1285,9 +1436,10 @@ function buildPlane(scheme) {
     if (sy < -0.72) return [0.86, 0.84, 0.80];                     // belly
     return cream;
   };
-  g.loft([[2.95, 0.52, 0.02], [2.55, 0.86, 0.02], [1.9, 1.08, 0.04], [1.0, 1.22, 0.06],
-          [0.0, 1.26, 0.08], [-1.2, 1.18, 0.12], [-2.6, 0.98, 0.20], [-4.0, 0.72, 0.30],
-          [-5.2, 0.46, 0.40], [-6.0, 0.20, 0.46]], 20, paint);
+  /* === ART v7 === chubby courier fuselage: fat cheeks, short taper */
+  g.loft([[2.95, 0.58, 0.02], [2.55, 0.98, 0.02], [1.9, 1.24, 0.04], [1.0, 1.40, 0.06],
+          [0.0, 1.44, 0.08], [-1.2, 1.34, 0.12], [-2.6, 1.10, 0.20], [-4.0, 0.80, 0.30],
+          [-5.2, 0.50, 0.40], [-6.0, 0.22, 0.46]], 20, paint);
   g.cyl(0, 0.02, 3.02, 0.54, 0.54, 0.22, 16, dark, 'z');          // cowling face
   for (const sx of [-0.62, 0.62]) {                                // exhaust stacks
     g.cyl(sx, -0.52, 2.15, 0.13, 0.16, 0.85, 7, [0.30, 0.24, 0.20], 'z');
@@ -1295,15 +1447,17 @@ function buildPlane(scheme) {
   }
   g.box(0, -0.98, 1.7, 0.8, 0.42, 1.1, navy);                      // chin intake
   /* main wing: tapered, dihedral, cream tips, navy leading-edge cuffs */
-  g.wing(-0.22, [[0, 3.15, 0, 1.15, orange], [3.4, 2.95, 0.16, 1.02, orange],
-                 [5.9, 2.55, 0.34, 0.88, orange], [7.35, 2.05, 0.52, 0.72, cream]], 0.62);
+  /* === ART v7 === stubby storybook wing: cream field, navy stripe, coral tip */
+  g.wing(-0.22, [[0, 3.55, 0, 1.28, orange], [2.7, 3.35, 0.14, 1.14, cream],
+                 [4.7, 2.95, 0.30, 1.00, cream], [5.25, 2.80, 0.36, 0.94, navy],
+                 [6.20, 2.30, 0.48, 0.82, orange]], 0.80);
   for (const sx of [-3.4, 3.4]) {                                  // roundels
     g.cyl(sx, 0.02, -0.35, 0.58, 0.58, 0.16, 14, navy, 'y');
     g.cyl(sx, 0.10, -0.35, 0.30, 0.30, 0.16, 12, [1.0, 0.78, 0.2], 'y');
     g.cyl(sx, 0.18, -0.35, 0.13, 0.13, 0.16, 10, [0.92, 0.22, 0.18], 'y');
   }
-  for (const sx of [-5.6, -4.4, -2.2, 2.2, 4.4, 5.6])              // panel lines + rivet rows
-    g.box(sx, 0.06 + Math.abs(sx) * 0.045, -0.35, 0.09, 0.07, 2.5, [0.25, 0.22, 0.22]);
+  for (const sx of [-4.4, 4.4])                                    // ART v7 one quiet seam per wing
+    g.box(sx, 0.10 + Math.abs(sx) * 0.045, -0.35, 0.07, 0.06, 2.6, [0.45, 0.38, 0.34]);
   for (const sx of [-1.7, 1.7]) g.box(sx, 0.10, 0.28, 1.5, 0.06, 1.15, dark); // walkways
   g.cyl(-1.15, 0.14, 0.15, 0.24, 0.24, 0.1, 10, [0.75, 0.72, 0.68], 'y');     // fuel caps
   g.cyl(1.15, 0.14, 0.15, 0.24, 0.24, 0.1, 10, [0.75, 0.72, 0.68], 'y');
@@ -1311,12 +1465,12 @@ function buildPlane(scheme) {
   g.box(-2.85, -0.10, 1.06, 0.85, 0.30, 0.16, [2.0, 1.85, 1.45]);
   g.box(2.85, -0.10, 1.06, 0.85, 0.30, 0.16, [0.9, 0.9, 0.85]);
   // nav-light housings (emissive cores)
-  g.sphere(-7.32, 0.34, -0.28, 0.20, 0.20, 0.34, [2.2, 0.25, 0.22], 8);
-  g.sphere(7.32, 0.34, -0.28, 0.20, 0.20, 0.34, [0.3, 2.2, 0.55], 8);
+  g.sphere(-6.18, 0.30, -0.28, 0.20, 0.20, 0.34, [2.2, 0.25, 0.22], 8);
+  g.sphere(6.18, 0.30, -0.28, 0.20, 0.20, 0.34, [0.3, 2.2, 0.55], 8);
   g.sphere(0, 0.52, -6.02, 0.16, 0.16, 0.22, [2.0, 2.0, 1.9], 8);
   /* tailplane + fin */
-  g.wing(0.42, [[0, 1.95, 0, -4.55, orange], [1.7, 1.75, 0.05, -4.62, orange],
-                [2.75, 1.35, 0.12, -4.78, cream]], 0.34);
+  g.wing(0.42, [[0, 2.05, 0, -4.55, orange], [1.5, 1.85, 0.05, -4.62, cream],
+                [2.40, 1.45, 0.12, -4.78, orange]], 0.40);
   // fin: swept vertical surface built from stacked boxes with rounded leading edge
   g.box(0, 1.05, -5.15, 0.30, 1.5, 2.15, orange);
   g.box(0, 1.95, -5.42, 0.28, 1.15, 1.65, orange);
@@ -1334,12 +1488,12 @@ function buildPlane(scheme) {
   }
   g.box(0, -0.15, -5.55, 0.18, 0.8, 0.3, dark);
   g.sphere(0, -0.55, -5.55, 0.16, 0.30, 0.30, dark, 8);
-  g.box(0, -0.78, -2.3, 1.45, 0.55, 2.1, [0.55, 0.38, 0.22]);      // cargo crate hint
-  g.box(0, -0.78, -2.3, 1.58, 0.20, 2.22, [0.42, 0.28, 0.15]);
+  g.sphere(0, -0.95, -2.3, 0.85, 0.62, 1.15, [0.62, 0.46, 0.30], 10);  // ART v7 mail sack
+  g.box(0, -0.72, -2.3, 1.5, 0.22, 0.5, [0.82, 0.24, 0.18]);           // its red strap
   // pitot tube under left wing
   g.cyl(-4.9, -0.28, 0.55, 0.05, 0.05, 0.85, 5, [0.75, 0.75, 0.78], 'z');
   /* moving surfaces (separate meshes, hinged at origin) */
-  const surfCol = [orange[0] * 0.88, orange[1] * 0.85, orange[2] * 0.80];
+  const surfCol = [lerp(orange[0], cream[0], 0.55), lerp(orange[1], cream[1], 0.55), lerp(orange[2], cream[2], 0.55)];  // ART v7
   const surf = (x0, x1, chord, col, tipCol) => {
     const s2 = new Geo();
     const y0 = Math.abs(x0) * 0.07, y1 = Math.abs(x1) * 0.07;
@@ -1349,14 +1503,14 @@ function buildPlane(scheme) {
     s2.quad([x1, y1 + 0.10, 0], [x1, y1 - 0.08, 0], [x1, y1 - 0.02, -chord], [x1, y1 + 0.02, -chord], tipCol);
     return s2.build();
   };
-  const ailR = surf(2.45, 7.05, 0.62, surfCol, cream);
-  const ailL = surf(-7.05, -2.45, 0.62, surfCol, cream);
-  const flapR = surf(0.75, 2.35, 0.66, surfCol, orange);
-  const flapL = surf(-2.35, -0.75, 0.66, surfCol, orange);
+  const ailR = surf(2.25, 5.90, 0.66, surfCol, cream);
+  const ailL = surf(-5.90, -2.25, 0.66, surfCol, cream);
+  const flapR = surf(0.75, 2.15, 0.70, surfCol, orange);
+  const flapL = surf(-2.15, -0.75, 0.70, surfCol, orange);
   const elev = (() => { const s2 = new Geo();
-    s2.box(0, 0, -0.34, 5.3, 0.16, 0.68, surfCol);
-    s2.box(-2.45, 0, -0.34, 0.5, 0.18, 0.68, cream);
-    s2.box(2.45, 0, -0.34, 0.5, 0.18, 0.68, cream);
+    s2.box(0, 0, -0.34, 4.7, 0.16, 0.68, surfCol);
+    s2.box(-2.15, 0, -0.34, 0.5, 0.18, 0.68, cream);
+    s2.box(2.15, 0, -0.34, 0.5, 0.18, 0.68, cream);
     return s2.build(); })();
   const rudder = (() => { const s2 = new Geo();
     s2.box(0, 0.75, -0.42, 0.20, 2.1, 0.85, surfCol);
@@ -1371,14 +1525,14 @@ function setPaint(i) {
   freeParts(planeParts); planeParts = buildPlane(PAINTS[SAVE.paint].scheme);
 }
 const rivalParts = buildPlane([[0.08, 0.76, 0.80], [0.93, 0.98, 1.0], [0.48, 0.20, 0.78]]);
-const pirateParts = buildPlane([[0.72, 0.10, 0.14], [0.14, 0.13, 0.17], [0.95, 0.75, 0.2]]);
+const pirateParts = buildPlane([[0.66, 0.15, 0.19], [0.17, 0.15, 0.24], [0.94, 0.74, 0.26]]);  // ART v7 mail-pirate: ink fuselage, red wings
 /* pilot silhouette + canopy glass (shared by both planes) */
 const pilotMesh = (() => { const g = new Geo();
   g.sphere(0, 0.72, -0.55, 0.52, 0.62, 0.72, [0.42, 0.30, 0.20], 10);   // torso / jacket
   g.sphere(0, 1.28, -0.42, 0.34, 0.38, 0.36, [0.88, 0.64, 0.48], 10);   // head
   g.sphere(0, 1.40, -0.46, 0.37, 0.30, 0.39, [0.38, 0.24, 0.14], 10);   // leather helmet
   g.box(0, 1.32, -0.10, 0.56, 0.16, 0.14, [0.10, 0.10, 0.12]);           // goggles
-  g.box(0, 1.02, -0.78, 0.62, 0.20, 0.55, [0.92, 0.88, 0.80]);           // scarf
+  g.box(0, 1.02, -0.78, 0.66, 0.24, 0.58, [0.88, 0.22, 0.16]);           // ART v7 red scarf knot
   g.box(0, 0.55, 0.55, 1.25, 0.75, 0.22, [0.14, 0.16, 0.20]);            // instrument panel
   g.box(-0.30, 0.66, 0.68, 0.34, 0.34, 0.06, [0.55, 0.85, 0.95]);        // glowing dials
   g.box(0.30, 0.66, 0.68, 0.34, 0.34, 0.06, [0.95, 0.75, 0.40]);
@@ -1386,7 +1540,7 @@ const pilotMesh = (() => { const g = new Geo();
   g.sphere(0, 0.95, -1.35, 0.44, 0.52, 0.60, [0.50, 0.36, 0.24], 9);     // rear seat / crates
   return g.build(); })();
 const canopyMesh = (() => { const g = new Geo();
-  g.sphere(0, 0.94, -0.45, 0.72, 0.60, 1.62, [0.52, 0.72, 0.94], 16);
+  g.sphere(0, 0.92, -0.45, 0.66, 0.50, 1.42, [0.55, 0.75, 0.95], 16);
   return g.build(); })();
 const canopyFrame = (() => { const g = new Geo();
   for (const [z, r] of [[0.92, 0.52], [0.05, 0.74], [-0.95, 0.70], [-1.72, 0.46]])
@@ -1394,6 +1548,16 @@ const canopyFrame = (() => { const g = new Geo();
   g.box(0, 1.52, -0.4, 0.11, 0.08, 2.8, [0.92, 0.90, 0.86]);             // spine rail
   g.box(-0.70, 0.72, -0.4, 0.09, 0.09, 2.7, [0.92, 0.90, 0.86]);         // sill rails
   g.box(0.70, 0.72, -0.4, 0.09, 0.09, 2.7, [0.92, 0.90, 0.86]);
+  return g.build(); })();
+/* === ART v7 === the courier's scarf: segmented ribbon, waved in drawPlaneFull.
+   The wind made visible on the hero — our identity in one strip of red. */
+const scarfMesh = (() => { const g = new Geo();
+  for (let i = 0; i < 5; i++) {
+    const z = -i * 0.70, w = 0.44 - i * 0.045;
+    g.box(0, Math.sin(i * 1.1) * 0.12, z - 0.35, w * 2, 0.10, 0.74,
+          i % 2 ? [0.94, 0.30, 0.20] : [0.86, 0.20, 0.15]);
+  }
+  g.box(0, Math.sin(5 * 1.1) * 0.10, -3.25, 0.30, 0.09, 0.5, [0.98, 0.80, 0.42]);  // gold fringe tip
   return g.build(); })();
 function buildProp() {
   const g = new Geo();
@@ -1433,32 +1597,36 @@ function buildSpire() { const g = new Geo();
   return g.build(); }
 let spireMesh = buildSpire();
 const ringMesh = (() => { const g = new Geo();
-  g.torus(1, 0.072, 48, 12, [1.0, 0.62, 0.10]);
-  g.torus(0.90, 0.028, 48, 8, [1.15, 0.88, 0.35]);   // bright inner rim
-  for (let i = 0; i < 8; i++) {                        // beacon studs
+  /* === ART v7 === postmark ring: slim gold hoop, cream inner line, red
+     wax-seal studs — fly through the stamp to keep the route */
+  g.torus(1, 0.045, 48, 10, [1.05, 0.72, 0.22]);
+  g.torus(0.925, 0.020, 48, 8, [1.10, 0.95, 0.78]);
+  for (let i = 0; i < 8; i++) {
     const a = i / 8 * TAU;
-    g.sphere(Math.cos(a), Math.sin(a), 0, 0.075, 0.075, 0.075, [1.6, 1.15, 0.4], 7);
+    g.sphere(Math.cos(a), Math.sin(a), 0, 0.062, 0.062, 0.062,
+             i % 2 ? [1.5, 1.1, 0.45] : [1.35, 0.30, 0.20], 7);
   }
   return g.build(); })();
 const starMesh = (() => { const g = new Geo();
-  g.sphere(0, 0, 0, 1.45, 1.45, 1.45, [0.45, 0.85, 1.0], 12);
-  g.cone(0, 1.1, 0, 0.75, 2.6, 6, [0.62, 0.93, 1.0]);
-  g.cone(0, -3.6, 0, 0.75, 2.4, 6, [0.62, 0.93, 1.0]);
-  g.torus(2.15, 0.16, 28, 7, [0.75, 0.95, 1.05]);
+  /* === ART v7 === a lost letter, glowing: cream envelope, red seal, gold halo */
+  g.box(0, 0, 0, 3.4, 2.3, 0.35, [1.02, 0.95, 0.82]);
+  g.box(0, 0.55, 0.22, 3.4, 0.16, 0.1, [0.85, 0.72, 0.52]);
+  g.box(-1.15, -0.55, 0.22, 0.9, 0.14, 0.1, [0.55, 0.48, 0.40]);
+  g.sphere(0.9, -0.45, 0.28, 0.42, 0.42, 0.2, [1.5, 0.28, 0.20], 9);
+  g.torus(2.6, 0.13, 28, 7, [1.15, 0.85, 0.38]);
   return g.build(); })();
 const canMesh = (() => { const g = new Geo();
-  g.cyl(0, -1.7, 0, 1.15, 1.15, 3.4, 14, [1.0, 0.55, 0.10], 'y');
-  g.cyl(0, 1.7, 0, 0.62, 0.45, 0.55, 10, [0.25, 0.28, 0.34], 'y');
-  g.cyl(0, -0.35, 0, 1.24, 1.24, 0.75, 14, [0.20, 0.78, 1.05], 'y');
-  g.cyl(0, 0.95, 0, 1.20, 1.20, 0.34, 14, [0.16, 0.18, 0.22], 'y');
-  g.box(0, -1.05, 0, 2.55, 0.5, 0.42, [1.05, 0.86, 0.25]);
-  g.box(0, -1.05, 0, 0.42, 0.5, 2.55, [1.05, 0.86, 0.25]);
-  g.sphere(0, 2.45, 0, 0.34, 0.34, 0.34, [1.7, 0.9, 0.25], 8);   // beacon
+  /* === ART v7 === a parcel bundle waiting on the route: kraft paper, red string */
+  g.box(0, 0, 0, 3.1, 2.6, 3.1, [0.78, 0.60, 0.40]);
+  g.box(0, 0, 0, 3.3, 0.55, 0.6, [0.85, 0.26, 0.19]);
+  g.box(0, 0, 0, 0.6, 0.55, 3.3, [0.85, 0.26, 0.19]);
+  g.box(0, 1.45, 0, 1.7, 0.35, 1.2, [0.97, 0.93, 0.84]);       // address label
+  g.sphere(0, 2.15, 0, 0.36, 0.36, 0.36, [1.8, 1.15, 0.4], 8); // beacon
   return g.build(); })();
 const balloonMesh = (() => { const g = new Geo();
-  const gore = (i) => i % 2 === 0 ? [0.92, 0.28, 0.32] : [0.98, 0.88, 0.72];
+  const gore = (i) => i % 2 === 0 ? [0.90, 0.36, 0.24] : [0.98, 0.90, 0.76];  // ART v7 coral/cream
   g.sphere(0, 4.8, 0, 5.3, 6.1, 5.3, [1, 1, 1], 18, (i, j) =>
-    j === 4 || j === 5 ? [0.16, 0.42, 0.78] : gore(i));           // equator band
+    j === 4 || j === 5 ? [0.14, 0.48, 0.50] : gore(i));           // ART v7 teal equator band
   g.sphere(0, 9.9, 0, 2.2, 1.15, 2.2, [0.98, 0.82, 0.30], 12);    // crown cap
   g.cyl(0, -2.2, 0, 1.5, 2.6, 1.8, 12, [0.62, 0.30, 0.22], 'y');  // throat
   g.box(0, -3.9, 0, 2.7, 2.1, 2.7, [0.58, 0.40, 0.23]);           // basket
@@ -1537,21 +1705,30 @@ function birdWing(sign) {
 const birdWingR = birdWing(1), birdWingL = birdWing(-1);
 
 const droneMesh = (() => { const g = new Geo();
-  g.box(0, 0, 0, 3.4, 1.5, 4.6, [0.20, 0.21, 0.28]);                 // armored body
-  g.box(0, 0.55, 1.2, 2.2, 0.7, 2.0, [0.55, 0.12, 0.16]);            // red sensor deck
-  g.sphere(0, 0, 2.6, 0.85, 0.85, 0.85, [2.2, 0.32, 0.22], 10);      // glowing eye (faces player)
-  g.box(0, -0.95, 0.6, 0.7, 0.7, 2.6, [0.12, 0.12, 0.16]);           // gun pod
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    g.box(sx * 2.6, 0.35, sz * 2.2, 3.4, 0.32, 0.7, [0.30, 0.31, 0.38]);
-    g.cyl(sx * 4.1, 0.55, sz * 2.2, 1.55, 1.55, 0.16, 12, [0.62, 0.66, 0.74], 'y'); // rotor disc
-    g.cyl(sx * 4.1, 0.2, sz * 2.2, 0.34, 0.34, 0.8, 8, [0.85, 0.25, 0.2], 'y');
+  /* === ART v7 === storm crow: ink silhouette, broad wings, red scarf, one
+     glaring eye — the mail-thief of the canyon, not a sci-fi drone */
+  const ink = [0.13, 0.12, 0.20], ink2 = [0.20, 0.18, 0.30];
+  g.sphere(0, 0, 0, 1.55, 1.35, 2.9, ink, 11);                       // body
+  g.sphere(0, 0.55, 2.55, 1.05, 0.95, 1.05, ink2, 10);               // head
+  g.cone(0, 0.25, 3.35, 0.42, 1.5, 7, [0.94, 0.62, 0.20]);           // beak (up-tilted cone)
+  g.sphere(-0.55, 0.85, 3.15, 0.30, 0.30, 0.30, [2.3, 0.35, 0.22], 8); // eyes
+  g.sphere(0.55, 0.85, 3.15, 0.30, 0.30, 0.30, [2.3, 0.35, 0.22], 8);
+  g.torus(0.95, 0.30, 12, 7, [0.82, 0.20, 0.16], 0, 0.35, 2.0);      // stolen red scarf
+  for (const sx of [-1, 1]) {                                        // broad ragged wings
+    g.box(sx * 3.6, 0.55, 0.2, 5.6, 0.32, 2.6, ink);
+    g.box(sx * 7.3, 0.95, -0.3, 3.2, 0.26, 1.9, ink2);
+    for (let f = 0; f < 3; f++)
+      g.box(sx * (8.6 + f * 0.4), 1.05, -1.1 + f * 0.85, 1.7, 0.18, 0.55, ink);
+    g.box(sx * 1.15, -1.15, 0.9, 0.5, 1.1, 0.5, [0.94, 0.62, 0.20]); // talons
   }
-  g.box(-1.9, 0, -2.6, 0.28, 1.7, 1.3, [0.72, 0.14, 0.18]);          // tail fins
-  g.box(1.9, 0, -2.6, 0.28, 1.7, 1.3, [0.72, 0.14, 0.18]);
+  g.box(0, 0.35, -3.6, 2.6, 0.28, 1.9, ink2);                        // tail fan
+  g.box(0, 0.55, -4.7, 3.4, 0.24, 1.1, ink);
   return g.build(); })();
 const coinMesh = (() => { const g = new Geo();
-  g.cyl(0, 0, 0.45, 2.6, 2.6, 0.9, 16, [1.35, 1.0, 0.22], 'z');
-  g.cyl(0, 0, 0.55, 1.6, 1.6, 1.1, 12, [1.0, 0.88, 0.34], 'z');
+  /* === ART v7 === postage-stamp token: cream disc, gold rim, red seal heart */
+  g.cyl(0, 0, 0.4, 2.15, 2.15, 0.8, 18, [1.15, 0.82, 0.30], 'z');
+  g.cyl(0, 0, 0.5, 1.55, 1.55, 1.0, 16, [1.02, 0.94, 0.80], 'z');
+  g.cyl(0, 0, 0.6, 0.72, 0.72, 1.2, 12, [1.25, 0.30, 0.20], 'z');
   return g.build(); })();
 const missileMesh = (() => { const g = new Geo();
   g.cyl(0, 0, 1.9, 0.42, 0.42, 3.4, 10, [0.92, 0.94, 0.97], 'z');
@@ -1562,18 +1739,18 @@ const missileMesh = (() => { const g = new Geo();
   g.box(-0.62, 0, 1.55, 1.1, 0.12, 0.9, [0.85, 0.2, 0.16]);
   g.cyl(0, 0, 2.0, 0.46, 0.46, 0.5, 10, [0.2, 0.55, 0.95], 'z');     // blue band
   return g.build(); })();
-const pickupMesh = (() => { const g = new Geo();   // missile supply crate
-  g.box(0, 0, 0, 3.0, 2.4, 3.0, [0.16, 0.34, 0.62]);
-  g.box(0, 0, 0, 3.2, 0.6, 3.2, [1.0, 0.78, 0.2]);
-  g.cyl(-0.8, 1.2, 0, 0.4, 0.4, 2.2, 8, [0.92, 0.94, 0.97], 'y');
-  g.cyl(0.8, 1.2, 0, 0.4, 0.4, 2.2, 8, [0.92, 0.94, 0.97], 'y');
-  g.cone(-0.8, 3.4, 0, 0.4, 0.9, 8, [0.9, 0.2, 0.16]);
-  g.cone(0.8, 3.4, 0, 0.4, 0.9, 8, [0.9, 0.2, 0.16]);
+const pickupMesh = (() => { const g = new Geo();
+  /* === ART v7 === spare mail sack: canvas bulge, red strap, letters poking out */
+  g.sphere(0, -0.4, 0, 2.1, 2.3, 2.1, [0.66, 0.52, 0.34], 12);
+  g.cyl(0, 1.7, 0, 0.85, 1.15, 1.1, 10, [0.58, 0.44, 0.28], 'y');
+  g.torus(1.05, 0.22, 14, 7, [0.85, 0.26, 0.19], 0, 1.55, 0);
+  g.box(-0.5, 2.7, 0, 1.5, 1.1, 0.16, [0.98, 0.94, 0.85]);
+  g.box(0.55, 2.85, 0.2, 1.3, 1.2, 0.16, [0.96, 0.90, 0.78]);
   return g.build(); })();
 const blimpMesh = (() => { const g = new Geo();
-  g.sphere(0, 0, 0, 13, 12, 34, [0.62, 0.16, 0.22], 16);             // envelope
+  g.sphere(0, 0, 0, 13, 12, 34, [0.42, 0.18, 0.36], 16);             // ART v7 plum envelope
   g.sphere(0, 0, 6, 13.4, 12.4, 12, [0.92, 0.80, 0.55], 16);         // cream band
-  g.sphere(0, 0, -16, 11.5, 10.5, 10, [0.30, 0.16, 0.38], 14);       // purple tail section
+  g.sphere(0, 0, -16, 11.5, 10.5, 10, [0.24, 0.14, 0.32], 14);       // ink tail section
   g.box(0, -13.5, 2, 9, 6, 26, [0.24, 0.22, 0.30]);                  // gondola hull
   g.box(0, -11.2, 13, 9.4, 1.6, 4, [1.8, 1.4, 0.65]);                // lit bridge
   for (let i = 0; i < 5; i++) g.box(-4.7, -13.5, 8 - i * 5, 0.4, 1.8, 2.2, [1.7, 1.3, 0.65]);
@@ -1585,10 +1762,10 @@ const blimpMesh = (() => { const g = new Geo();
   g.sphere(0, 0, 33, 3.2, 3.2, 3.2, [1.0, 0.78, 0.2], 10);            // nose spike ball
   return g.build(); })();
 const fortressMesh = (() => { const g = new Geo();
-  g.box(0, 0, 0, 34, 11, 52, [0.22, 0.24, 0.34]);                    // armored hull
-  g.box(0, 7.5, -4, 24, 5, 36, [0.30, 0.33, 0.46]);                  // upper deck
+  g.box(0, 0, 0, 34, 11, 52, [0.20, 0.19, 0.34]);                    // ART v7 ink-plum hull
+  g.box(0, 7.5, -4, 24, 5, 36, [0.28, 0.27, 0.46]);                  // upper deck
   g.box(0, 13, -12, 13, 7, 16, [0.36, 0.38, 0.52]);                  // command tower
-  g.box(0, 13, -3.6, 13.4, 2.2, 1.2, [0.7, 1.5, 1.7]);              // glowing bridge windows
+  g.box(0, 13, -3.6, 13.4, 2.2, 1.2, [1.85, 1.35, 0.65]);           // ART v7 amber bridge windows
   g.cone(0, 16.5, -12, 4.5, 7, 8, [0.72, 0.16, 0.2]);                // spire
   g.sphere(0, 24.5, -12, 1.5, 1.5, 1.5, [2.2, 0.45, 0.35], 8);        // beacon
   for (const sx of [-1, 1]) {
@@ -1612,6 +1789,57 @@ const turretMesh = (() => { const g = new Geo(); // boss turret (weak point)
   g.box(-1.1, 3.8, 4.6, 0.55, 0.55, 6.4, [0.14, 0.14, 0.18]);        // twin barrels toward player
   g.box(1.1, 3.8, 4.6, 0.55, 0.55, 6.4, [0.14, 0.14, 0.18]);
   g.sphere(0, 5.6, 0, 0.9, 0.9, 0.9, [2.2, 0.45, 0.35], 8);
+  return g.build(); })();
+
+/* === ART v7 === identity meshes: rainbow arch, tornado, paper plane,
+   updraft helix, delivery lighthouse, drifting letter */
+const rainbowMesh = (() => { const g = new Geo();
+  const cols = [[0.92,0.36,0.26],[0.96,0.62,0.26],[0.98,0.84,0.38],
+                [0.42,0.72,0.48],[0.34,0.58,0.82],[0.52,0.44,0.78]];
+  cols.forEach((col, band) => {
+    const R = 62 - band * 3.4, N = 26;
+    for (let i = 0; i < N; i++) {
+      const a0 = i / N * Math.PI, a1 = (i + 1) / N * Math.PI;
+      const P = (a, r) => [Math.cos(a) * r, Math.sin(a) * r, 0];
+      g.quad(P(a0, R), P(a1, R), P(a1, R - 3.2), P(a0, R - 3.2), col);
+    }
+  });
+  return g.build(); })();
+const tornadoMesh = (() => { const g = new Geo();
+  for (let i = 0; i < 9; i++) {
+    const t = i / 9, y = t * 64, r = 3.5 + t * t * 17;
+    g.torus(r, 1.5 + t * 2.2, 20, 7,
+            [0.62 - t * 0.16, 0.63 - t * 0.15, 0.74 - t * 0.12],
+            Math.sin(t * 5.0) * 3.2, y, Math.cos(t * 4.0) * 2.4);
+  }
+  return g.build(); })();
+const paperMesh = (() => { const g = new Geo();
+  const paper = [0.98, 0.95, 0.88], shade = [0.82, 0.80, 0.78];
+  g.tri([0, 0, 2.2], [-2.3, 0.55, -1.7], [0, -0.25, -1.2], paper);
+  g.tri([0, 0, 2.2], [0, -0.25, -1.2], [2.3, 0.55, -1.7], shade);
+  g.tri([0, 0, 2.2], [0, -0.95, -1.5], [-0.001, -0.25, -1.2], shade);
+  return g.build(); })();
+const updraftMesh = (() => { const g = new Geo();
+  for (let i = 0; i < 7; i++) {
+    const t = i / 7;
+    g.torus(6.5 - t * 2.2, 0.55, 22, 6, [1.02, 0.97, 0.90], 0, t * 46, 0);
+  }
+  return g.build(); })();
+const lighthouseMesh = (() => { const g = new Geo();
+  for (let i = 0; i < 4; i++)
+    g.cyl(0, i * 6.4, 0, 4.2 - i * 0.5, 3.7 - i * 0.5, 6.4, 12,
+          i % 2 ? [0.95, 0.91, 0.83] : [0.85, 0.32, 0.22], 'y');
+  g.cyl(0, 25.6, 0, 2.5, 2.5, 3.2, 10, [0.20, 0.22, 0.34], 'y');
+  g.sphere(0, 27.2, 0, 1.6, 1.6, 1.6, [2.3, 1.7, 0.8], 10);
+  g.cone(0, 28.8, 0, 3.1, 3.4, 10, [0.72, 0.26, 0.20]);
+  g.box(5.4, 2.2, 0, 4.6, 4.4, 4.6, [0.94, 0.88, 0.76]);      // keeper's cottage
+  g.roof(5.4, 4.4, 0, 5.4, 2.2, 5.4, [0.72, 0.32, 0.20], 0);
+  g.box(5.4, 2.4, 2.36, 1.1, 1.4, 0.16, [1.9, 1.4, 0.65]);
+  return g.build(); })();
+const letterMesh = (() => { const g = new Geo();
+  g.box(0, 0, 0, 1.9, 1.3, 0.1, [0.98, 0.94, 0.85]);
+  g.box(0, 0.32, 0.07, 1.9, 0.1, 0.05, [0.85, 0.72, 0.52]);
+  g.sphere(0.55, -0.28, 0.1, 0.24, 0.24, 0.1, [0.88, 0.26, 0.19], 8);
   return g.build(); })();
 
 /* ---------- sprites & particles ---------- */
@@ -1685,9 +1913,9 @@ function drawParticles(dt) {
 /* clouds: two seeded layers recycled around the plane */
 const clouds = [], cirrus = [];
 { const R = rng(99);
-  for (let i = 0; i < 64; i++) clouds.push({
-    x: (R() - 0.5) * 1150, y: 152 + R() * 118, d: R() * 1600,
-    w: 55 + R() * 95, a: 0.34 + R() * 0.34, drift: 0.6 + R() * 1.4, ph: R() * TAU });
+  for (let i = 0; i < 38; i++) clouds.push({   // ART v7 fewer, larger, lower
+    x: (R() - 0.5) * 1350, y: 150 + R() * 110, d: R() * 1600,
+    w: 54 + R() * 84, a: 0.24 + R() * 0.26, drift: 1.2 + R() * 2.2, ph: R() * TAU });
   for (let i = 0; i < 26; i++) cirrus.push({
     x: (R() - 0.5) * 1500, y: 300 + R() * 170, d: R() * 2000,
     w: 240 + R() * 260, a: 0.10 + R() * 0.12, drift: 1.6 + R() * 2 }); }
@@ -2792,9 +3020,9 @@ function showTitle() {
     "<button class='swatch" + (i === SAVE.paint ? " sel" : "") + "' data-paint='" + i +
     "' title='" + pt.name + "' style='background:" + pt.css + "'></button>").join("");
   document.getElementById("card").innerHTML =
-    "<h1>AURORA RUNNER 3D</h1><h2>SKY STRIKE CAMPAIGN</h2>" +
-    "<p class='brief'>Splash pirate drones · lock missiles · race the rival<br>" +
-    "Complete missions — then bring down the stage boss</p>" +
+    "<h1>AURORA RUNNER 3D</h1><h2>CANYON MAIL ROUTES</h2>" +
+    "<p class='brief'>Ride the wind · deliver the mail · outrun the storm crows<br>" +
+    "Five post roads — then face the thief who steals the lanterns</p>" +
     "<div class='lvrow'>" + lvBtns + "</div>" +
     "<p class='hangarline'>Coins <b style='color:#ffd75e'>" + SAVE.coins + "</b>" +
     (S.best > 0 ? " · Best score <b style='color:#ffd75e'>" + S.best + "</b>" : "") + " · Upgrade your plane</p>" +
@@ -2804,7 +3032,7 @@ function showTitle() {
     "<span class='keys'>hold X / right-mouse</span> lock, release = missile<br>" +
     "<span class='keys'>SHIFT</span> nitro · <span class='keys'>B</span> drop cargo · " +
     "<span class='keys'>double-tap ←/→</span> barrel roll · drag + buttons on touch</p>" +
-    "<button id='takeoff'>TAKE OFF · STAGE " + selectedLevel + "</button>";
+    "<button id='takeoff'>TAKE OFF · ROUTE " + selectedLevel + "</button>";
   document.getElementById("title").style.display = "flex";
   document.getElementById("takeoff").addEventListener("click", () => startGame(selectedLevel));
   for (const b of document.querySelectorAll(".lvbtn"))
@@ -3122,9 +3350,14 @@ function drawPlaneFull(parts, model, ctl) {
   drawMesh(propMesh, propModel, { emissive: 0.10 });
   if (depth) return;
   drawMesh(pilotMesh, model, { emissive: 0.16 });
+  if (ctl.scarf) {  /* === ART v7 === scarf streaming in the wind */
+    const wave = Math.sin(perfT * 7.3) * 0.16, lift = Math.sin(perfT * 5.1 + 1) * 0.10;
+    drawMesh(scarfMesh, mMul(model, mMul(mTrans(0, 1.18, -0.95),
+             mMul(mRotY(wave), mRotX(-0.10 + lift)))), { emissive: 0.22 });
+  }
   drawMesh(canopyFrame, model, { emissive: 0.18, sparkle: 0.5 });
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-  drawMesh(canopyMesh, model, { alpha: 0.27, glass: 1.1, emissive: 0.04, sparkle: 0.9, noShadow: true });
+  drawMesh(canopyMesh, model, { alpha: 0.20, glass: 1.1, emissive: 0.04, sparkle: 0.9, noShadow: true });
   gl.depthMask(true); gl.disable(gl.BLEND);
   // blurred prop disc + tail-number decals
   const R = 2.95;
@@ -3150,14 +3383,14 @@ function render(dt) {
   camLag.y += (S.y - camLag.y) * (1 - Math.exp(-dt * 2.4));
   camLag.bank += (S.bank - camLag.bank) * (1 - Math.exp(-dt * 2.0));
   const camX = camLag.x * 0.94 + centerX(S.dist) * 0.06 - S.bank * 3.2 + shakeX;
-  const camY = camLag.y + 4.4 + shakeY;
-  const camZ = -S.dist + 19.2 - clamp((S.speed - 80) / 90, 0, 1) * 2.2;
+  const camY = camLag.y + 4.2 + shakeY;  // ART v7 poster framing
+  const camZ = -S.dist + 21.6 - clamp((S.speed - 80) / 90, 0, 1) * 2.2;
   CAM = [camX, camY, camZ];
   const lookX = S.x * 0.96 + centerX(S.dist + 150) * 0.04;
-  const view = mLook(CAM, [lookX, S.y + 3.4, -S.dist - 110],
+  const view = mLook(CAM, [lookX, S.y + 6.6, -S.dist - 110],
                      [Math.sin(camLag.bank * 0.42), 1, 0]);
   FOGMUL = 1 + (S.storm || 0) * 1.9;
-  const fov = 1.02 + clamp((S.speed - 55) / 210, 0, 0.20) + (S.boosting ? 0.10 : 0);
+  const fov = 0.97 + clamp((S.speed - 55) / 210, 0, 0.18) + (S.boosting ? 0.09 : 0);
   VIEW = view; VP = mMul(mPersp(fov, asp, 0.5, 2800), view);
   camRight = [view[0], view[4], view[8]];
   camUp = [view[1], view[5], view[9]];
@@ -3177,13 +3410,13 @@ function render(dt) {
     flap: clamp((60 - S.speed) / 34, 0, 1) * 0.55 + (S.y < 19 ? 0.18 : 0),
     elev: clamp(S.pitch * 0.95, -0.5, 0.5),
     rudder: clamp(-S.bank * 0.42, -0.4, 0.4),
-    prop: perfT * (26 + S.throttle * 52), throttle: S.throttle };
+    prop: perfT * (26 + S.throttle * 52), throttle: S.throttle, scarf: true };
   const rivalModel = mMul(mTrans(rival.x, rival.y, -rival.dist),
                       mMul(mRotZ(rival.bank), mRotY(Math.PI)));
   const rivalCtl = {
     ail: Math.cos(rival.phase * 0.55) * 0.34, flap: 0,
     elev: Math.cos(rival.phase * 0.8) * 0.22, rudder: -rival.bank * 0.4,
-    prop: perfT * 64 + 2.1, throttle: 0.8 };
+    prop: perfT * 64 + 2.1, throttle: 0.8, scarf: true };
   const rivalVisible = Math.abs(rival.dist - S.dist) < 950;
   /* ---------- shadow map pass ---------- */
   if (shadowRT) {
@@ -3285,7 +3518,7 @@ function render(dt) {
     }
     if (!P.day) for (const L of c.lamps) {
       if (-L[2] < S.dist - 40 || -L[2] > S.dist + 700) continue;
-      glows.push({ x: L[0], y: L[1], z: L[2], w: 3.4, h: 3.4, r: 1.0, g: 0.72, b: 0.34, a: 0.55 });
+      glows.push({ x: L[0], y: L[1], z: L[2], w: 2.6, h: 2.6, r: 1.0, g: 0.72, b: 0.34, a: 0.38 });
     }
   }
   drawRunways();
@@ -3303,10 +3536,10 @@ function render(dt) {
     const rad = ringRadius() * (1 + 0.035 * Math.sin(perfT * 3.4 + r.pulse));
     drawMesh(ringMesh, mMul(mTrans(r.x, r.y, -r.d),
              mMul(mRotZ(perfT * 0.35 + r.pulse), mScale(rad, rad, rad))),
-             { emissive: 0.85 });
+             { emissive: 0.50 });
     const near = clamp(1 - (r.d - S.dist) / 420, 0.25, 1);
     glows.push({ x: r.x, y: r.y, z: -r.d, w: rad * 1.5, h: rad * 1.5,
-                 r: 1.0, g: 0.68, b: 0.18, a: 0.16 * near });
+                 r: 1.0, g: 0.68, b: 0.18, a: 0.09 * near });
     glows.push({ x: r.x, y: r.y, z: -r.d, w: rad * 0.30, h: rad * 2.6,
                  r: 1.0, g: 0.82, b: 0.35, a: 0.12 * near });
   }
@@ -3356,6 +3589,11 @@ function render(dt) {
         drawMesh(targetMesh, mMul(mTrans(tg.x, 1.6, -tg.d),
                  mMul(mRotX(Math.PI / 2), mScale(rad, rad, rad))), { emissive: col });
       }
+      /* === ART v7 === delivery lighthouse beside the drop zone */
+      drawMesh(lighthouseMesh, mTrans(tg.x + 34, terrainH(tg.x + 34, tg.d), -tg.d),
+               { emissive: 0.14 });
+      glows.push({ x: tg.x + 34, y: terrainH(tg.x + 34, tg.d) + 27.2, z: -tg.d,
+                   w: 9, h: 9, r: 1.0, g: 0.78, b: 0.42, a: 0.55 });
       glows.push({ x: tg.x, y: 7, z: -tg.d, w: 15, h: 15, r: 1.0, g: 0.4, b: 0.3,
                    a: 0.35 + 0.25 * Math.sin(perfT * 5) });
       glows.push({ x: tg.x, y: 26, z: -tg.d, w: 4.5, h: 30, r: 1.0, g: 0.5, b: 0.35, a: 0.20 });
@@ -3375,8 +3613,8 @@ function render(dt) {
   for (const c of coins) {
     if (c.done || c.d < S.dist - 30 || c.d > S.dist + 1000) continue;
     const bob = Math.sin(perfT * 3.2 + c.d * 0.4) * 0.7;
-    drawMesh(coinMesh, mMul(mTrans(c.x, c.y + bob, -c.d), mRotY(perfT * 3.6 + c.d)), { emissive: 0.85 });
-    glows.push({ x: c.x, y: c.y + bob, z: -c.d, w: 7, h: 7, r: 1.0, g: 0.8, b: 0.25, a: 0.42 });
+    drawMesh(coinMesh, mMul(mTrans(c.x, c.y + bob, -c.d), mRotY(perfT * 3.6 + c.d)), { emissive: 0.55 });
+    glows.push({ x: c.x, y: c.y + bob, z: -c.d, w: 6, h: 6, r: 1.0, g: 0.8, b: 0.25, a: 0.24 });
   }
   for (const pk of pickups) {
     if (pk.done || pk.d < S.dist - 30 || pk.d > S.dist + 1000) continue;
@@ -3456,8 +3694,8 @@ function render(dt) {
     glows.push({ x: b.x, y: b.y, z: -b.d, w: 1.25, h: 1.25, r: 1.0, g: 0.34, b: 0.2, a: 0.95 });
   for (const f of flashes) {
     const k = 1 - f.life / f.max;
-    glows.push({ x: f.x, y: f.y, z: -f.d, w: f.r * (1 + k * 2.6), h: f.r * (1 + k * 2.6),
-                 r: f.col[0], g: f.col[1], b: f.col[2], a: (1 - k) * 0.85 });
+    glows.push({ x: f.x, y: f.y, z: -f.d, w: f.r * (0.8 + k * 1.8), h: f.r * (0.8 + k * 1.8),
+                 r: f.col[0], g: f.col[1], b: f.col[2], a: (1 - k) * 0.58 });  // ART v7 softer flash
   }
   // rival courier plane (full detail; glow block below closes the if)
   if (rivalVisible) drawPlaneFull(rivalParts, rivalModel, rivalCtl);
@@ -3480,6 +3718,104 @@ function render(dt) {
   if (!P.day)   // landing-light beam glow ahead of the nose
     glows.push({ x: S.x, y: S.y - 0.5, z: -S.dist - 16, w: 7, h: 4.5,
                  r: 1.0, g: 0.9, b: 0.7, a: 0.20 });
+  /* === ART v7 === THE WIND IS THE ROAD: brush-stroke wind ribbons flowing
+     down the canyon, updraft spirals, paper planes and drifting letters,
+     rainbow arch / tornado / lantern drift per stage. Identity layer. */
+  {
+    const windQuads = [];
+    const WR = rng(777);
+    const tint = P.night ? [0.75, 0.82, 1.0] : LVL.stormy ? [0.85, 0.88, 1.0] : [1.0, 0.94, 0.84];
+    const baseA = LVL.stormy ? 0.55 : P.night ? 0.30 : 0.44;
+    for (let i = 0; i < 44; i++) {
+      const off = (WR() - 0.5) * 150, y0 = 13 + WR() * 82;
+      const phase = WR() * 900, len = 20 + WR() * 26, wdt = 0.65 + WR() * 1.0;
+      const rel = ((phase - S.dist * 0.94 - perfT * 14) % 900 + 900) % 900;
+      if (rel < 26 || rel > 860) continue;
+      const d = S.dist + rel;
+      const x = centerX(d) + off + Math.sin(perfT * 0.9 + phase) * 3.0;
+      const y = y0 + Math.sin(perfT * 1.3 + phase * 2.0) * 2.2;
+      const x2 = centerX(d + len) + off + Math.sin(perfT * 0.9 + phase + 0.7) * 3.0;
+      const fade = clamp((rel - 26) / 90, 0, 1) * clamp((860 - rel) / 260, 0, 1);
+      const a = baseA * fade * (0.65 + 0.35 * Math.sin(perfT * 2.0 + phase));
+      windQuads.push({ c: [[x, y - wdt, -d], [x2, y - wdt + 1.2, -(d + len)],
+                           [x2, y + wdt + 1.2, -(d + len)], [x, y + wdt, -d]],
+                       r: tint[0], g: tint[1], b: tint[2], a });
+    }
+    if (windQuads.length) {
+      const data = new Float32Array(windQuads.length * 6 * 9);
+      let o = 0;
+      const uv = [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]], idx = [0,1,2,0,2,3];
+      for (const q of windQuads) for (let k = 0; k < 6; k++) {
+        const c = q.c[idx[k]];
+        data[o++]=c[0]; data[o++]=c[1]; data[o++]=c[2];
+        data[o++]=uv[k][0]; data[o++]=uv[k][1];
+        data[o++]=q.r; data[o++]=q.g; data[o++]=q.b; data[o++]=q.a;
+      }
+      gl.useProgram(SPRITE.p);
+      gl.uniformMatrix4fv(SPRITE.u.uVP, false, VP);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, TEX_WIND);
+      gl.uniform1i(SPRITE.u.uTex, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, spriteBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+      const attr = (name, size, off) => { const loc = SPRITE.a[name];
+        gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 36, off); };
+      attr("aPos", 3, 0); attr("aUV", 2, 12); attr("aTint", 4, 20);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.depthMask(false);
+      gl.drawArrays(gl.TRIANGLES, 0, windQuads.length * 6);
+      gl.depthMask(true); gl.disable(gl.BLEND);
+      DRAW_CALLS++;
+    }
+    // updraft spirals marking rising air on the route
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    for (let k = Math.floor(S.dist / 950); k <= Math.floor(S.dist / 950) + 1; k++) {
+      const d = k * 950 + 430; if (d < S.dist - 60 || d > S.dist + 950) continue;
+      const x = centerX(d) + (k % 2 ? -40 : 40);
+      drawMesh(updraftMesh, mMul(mTrans(x, 4, -d), mRotY(perfT * 1.5 + k)),
+               { alpha: 0.15, emissive: 0.25, noShadow: true });
+      glows.push({ x, y: 26, z: -d, w: 15, h: 42, r: 1.0, g: 0.94, b: 0.82, a: 0.10 });
+    }
+    // rainbow arch over the canyon (dusk / snow / desert)
+    if (!P.night && !LVL.stormy) {
+      for (let k = Math.floor(S.dist / 2600); k <= Math.floor(S.dist / 2600) + 1; k++) {
+        const d = k * 2600 + 1500; if (d < S.dist - 80 || d > S.dist + 1500) continue;
+        drawMesh(rainbowMesh, mTrans(centerX(d), 0, -d),
+                 { alpha: 0.30, emissive: 0.55, noShadow: true });
+      }
+    }
+    // storm tornado wandering the ridge line
+    if (LVL.stormy) {
+      for (let k = Math.floor(S.dist / 1800); k <= Math.floor(S.dist / 1800) + 1; k++) {
+        const d = k * 1800 + 900; if (d < S.dist - 80 || d > S.dist + 1300) continue;
+        const x = centerX(d) + (k % 2 ? -58 : 58) + Math.sin(perfT * 0.4 + k) * 7;
+        drawMesh(tornadoMesh, mMul(mTrans(x, 0, -d), mRotY(perfT * 2.6)),
+                 { alpha: 0.46, emissive: 0.10, noShadow: true });
+      }
+    }
+    gl.depthMask(true); gl.disable(gl.BLEND);
+    // paper planes + drifting letters riding the same wind
+    const PR = rng(4242);
+    for (let i = 0; i < 9; i++) {
+      const phase = PR() * 800, off = (PR() - 0.5) * 110, y0 = 30 + PR() * 46;
+      const rel = ((phase - S.dist * 0.97) % 800 + 800) % 800;
+      if (rel < 30 || rel > 760) continue;
+      const d = S.dist + rel, sw = Math.sin(perfT * 0.8 + phase);
+      drawMesh(paperMesh, mMul(mTrans(centerX(d) + off + sw * 6, y0 + Math.sin(perfT * 1.6 + phase) * 2.4, -d),
+               mMul(mRotZ(sw * 0.55), mRotY(Math.PI))), { emissive: 0.30 });
+    }
+    for (let i = 0; i < 10; i++) {
+      const phase = PR() * 700, off = (PR() - 0.5) * 90, y0 = 22 + PR() * 52;
+      const rel = ((phase - S.dist * 0.95) % 700 + 700) % 700;
+      if (rel < 24 || rel > 660) continue;
+      const d = S.dist + rel;
+      const x = centerX(d) + off + Math.sin(perfT * 1.1 + phase) * 4;
+      const y = y0 + Math.sin(perfT * 1.9 + phase * 3.0) * 2.0;
+      drawMesh(letterMesh, mMul(mTrans(x, y, -d),
+               mMul(mRotY(perfT * 1.4 + phase), mRotZ(Math.sin(perfT * 2.2 + phase) * 0.5))),
+               { emissive: P.night ? 0.85 : 0.32 });
+      if (P.night) glows.push({ x, y, z: -d, w: 4.2, h: 4.2, r: 1.0, g: 0.72, b: 0.38, a: 0.38 });
+    }
+  }
   drawSprites(glows, TEX_GLOW, true);
   /* lens flare: sun ghosts along the centre axis */
   {
@@ -3513,7 +3849,7 @@ function render(dt) {
   }
   /* clouds: shaded belly layer + lit body + bright crown; cirrus above */
   const cloudSprites = [];
-  const shadeTint = P.night ? [0.42, 0.48, 0.70] : LVL.stormy ? [0.36, 0.37, 0.52] : P.day ? [0.72, 0.78, 0.92] : [0.44, 0.33, 0.57];
+  const shadeTint = P.cloudShade;  // ART v7 per-stage cloud belly
   for (const c of clouds) {
     const rel = ((c.d - S.dist) % 1600 + 1600) % 1600;
     if (rel < 190) continue;   // near-plane clip: no giant sprite wash
@@ -3523,7 +3859,7 @@ function render(dt) {
     const x = c.x + centerX(S.dist + rel) * 0.5;
     const bob = Math.sin(perfT * 0.07 + c.ph) * 2.2;
     cloudSprites.push({ x, y: c.y + bob - c.w * 0.055, z: z + 2, w: c.w * 1.04, h: c.w * 0.44,
-      r: shadeTint[0], g: shadeTint[1], b: shadeTint[2], a: c.a * fogFade * (P.night ? 0.34 : 0.66) });
+      r: shadeTint[0], g: shadeTint[1], b: shadeTint[2], a: c.a * fogFade * (P.night ? 0.30 : 0.42) });
     cloudSprites.push({ x, y: c.y + bob, z, w: c.w, h: c.w * 0.42,
       r: P.cloud[0], g: P.cloud[1], b: P.cloud[2], a: c.a * fogFade * (P.night ? 0.42 : 0.92) });
     cloudSprites.push({ x: x - c.w * 0.10, y: c.y + bob + c.w * 0.075, z: z - 2, w: c.w * 0.62, h: c.w * 0.30,
@@ -3549,7 +3885,7 @@ function render(dt) {
     if (Math.abs(S.bank) > 0.34 || S.boosting)
       for (const side of [-7.1, 7.1])
         spawnP(S.x + side * Math.cos(S.bank), S.y - side * Math.sin(S.bank), -S.dist + 3.4,
-               -S.vx * 0.1, -0.2, 10, 0.9, 1.5, [0.96, 0.97, 1.0, 0.34]);
+               -S.vx * 0.1, -0.2, 10, 1.15, 2.3, [0.99, 0.96, 0.90, 0.30]);  // ART v7 brush trail
   }
   drawParticles(dt);
   /* ---------- post chain ---------- */
