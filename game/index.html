@@ -158,24 +158,40 @@
     #bars{width:118px;font-size:8px;letter-spacing:.14em} #windLine{font-size:9px;letter-spacing:.08em}
   }
   /* // === ITEMS v7 === envelope/postmark HUD slot, warning, ITEM button */
-  #itemSlot{position:absolute;top:104px;left:22px;z-index:4;width:88px;text-align:center;
-    pointer-events:none;padding:7px 4px 6px;border:2px dashed rgba(160,60,50,.65);border-radius:6px;
-    background:linear-gradient(160deg,rgba(247,239,219,.92),rgba(238,222,188,.88));
-    box-shadow:0 4px 18px rgba(0,0,0,.35)}
-  #itemSlot.ready{border-color:rgba(255,215,94,.95);box-shadow:0 0 18px rgba(255,190,60,.55)}
-  #itemSlot.rolling{border-color:rgba(155,231,255,.95);box-shadow:0 0 18px rgba(90,200,255,.6)}
-  #itemIcon{display:block;margin:0 auto}
-  #itemName{font-size:9px;line-height:1.3;font-weight:700;letter-spacing:.12em;color:#5a3a20;margin-top:2px;
-    }
-  #itemKey{font-size:8px;font-weight:700;letter-spacing:.14em;color:#a03c32;margin-top:2px;white-space:nowrap}
+  #itemSlot{position:absolute;top:104px;left:22px;z-index:4;width:118px;text-align:center;
+    pointer-events:none;padding:8px 6px 7px;border:2px dashed rgba(160,60,50,.65);border-radius:8px;
+    background:linear-gradient(160deg,rgba(247,239,219,.94),rgba(238,222,188,.90));
+    box-shadow:0 4px 18px rgba(0,0,0,.35);transition:transform .15s}
+  #itemSlot.ready{border:2px solid rgba(255,190,60,.98);animation:itemPulse .85s ease-in-out infinite}
+  #itemSlot.rolling{border-color:rgba(155,231,255,.95);box-shadow:0 0 22px rgba(90,200,255,.65)}
+  #itemSlot.fired{transform:scale(1.14);border-color:#fff;box-shadow:0 0 34px rgba(255,230,140,1)}
+  @keyframes itemPulse{0%,100%{transform:scale(1);box-shadow:0 0 12px rgba(255,190,60,.45)}
+    50%{transform:scale(1.055);box-shadow:0 0 30px rgba(255,190,60,.95)}}
+  #itemIcon{display:block;margin:0 auto;width:68px;height:68px}
+  #itemName{font-size:11px;line-height:1.25;font-weight:800;letter-spacing:.1em;color:#4a2c14;margin-top:3px}
+  #itemDesc{font-size:9px;line-height:1.35;font-weight:600;letter-spacing:.04em;color:#7a5a34;margin-top:2px;min-height:24px}
+  #itemKey{display:inline-block;font-size:9px;font-weight:800;letter-spacing:.12em;color:#fff;background:#c0392b;
+    border-radius:4px;padding:2px 7px;margin-top:4px;white-space:nowrap}
+  #itemSlot:not(.ready) #itemKey{background:rgba(120,100,80,.55)}
+  #itemTip{position:absolute;top:36%;left:50%;transform:translateX(-50%);z-index:6;display:none;
+    text-align:center;pointer-events:none;background:rgba(26,18,40,.78);border:1.5px solid rgba(255,215,94,.9);
+    border-radius:12px;padding:14px 26px;color:#fff8ea;box-shadow:0 12px 44px rgba(0,0,0,.55);
+    animation:itemPulse .85s ease-in-out infinite}
+  #itemTip .big{font-size:clamp(17px,3vw,26px);font-weight:800;letter-spacing:.14em}
+  #itemTip .sub{font-size:clamp(11px,1.6vw,14px);letter-spacing:.1em;color:#ffe9a8;margin-top:5px}
   #itemWarn{position:absolute;bottom:196px;left:50%;transform:translateX(-50%);z-index:5;display:none;
     font-size:14px;font-weight:700;letter-spacing:.22em;text-indent:.22em;color:#ff6b5e;white-space:nowrap;
     text-shadow:0 2px 12px rgba(0,0,0,.9);pointer-events:none;animation:itemWarnBlink .45s steps(2) infinite}
   @keyframes itemWarnBlink{50%{opacity:.25}}
-  #btnItem{bottom:154px;left:16px;right:auto;color:#ffe9a8;border-color:rgba(255,215,94,.55)}
-  #btnItem.ready{background:rgba(255,170,40,.42);border-color:#ffd75e;box-shadow:0 0 20px rgba(255,190,60,.75)}
-  @media (max-width:760px){ #itemSlot{top:88px;left:12px;width:70px;padding:5px 2px 4px}
-    #itemName{font-size:8px} #itemKey{font-size:7px} #itemWarn{font-size:11px;bottom:210px} }
+  #btnItem{bottom:154px;left:16px;right:auto;width:66px;height:66px;font-size:11px;
+    color:#ffe9a8;border-color:rgba(255,215,94,.55);transition:transform .08s,opacity .2s,filter .2s}
+  #btnItem.empty{opacity:.38;filter:grayscale(.9)}
+  #btnItem.ready{background:rgba(255,170,40,.5);border:2px solid #ffd75e;color:#fff;
+    animation:itemPulse .85s ease-in-out infinite}
+  #btnItem:active{transform:scale(.86);background:rgba(255,200,70,.75)}
+  @media (max-width:760px){ #itemSlot{top:152px;left:12px;width:96px;padding:6px 4px 5px}
+    #itemIcon{width:54px;height:54px} #itemName{font-size:9px} #itemDesc{font-size:8px;min-height:21px}
+    #itemKey{font-size:8px} #itemWarn{font-size:11px;bottom:210px} }
   @media (max-width:400px){ #compass{display:none} #panel .gauge:nth-child(3){display:none} #bars{width:118px} }
   @media (max-width:560px){ #card h1{font-size:21px;letter-spacing:.22em;text-indent:.22em}
     #card{padding:18px 16px} #card p{font-size:12.5px} #card p.brief{font-size:10px}
@@ -232,7 +248,8 @@
 <button class="tbtn small" id="btnDrop">DROP</button>
 <button class="tbtn small" id="btnRoll">ROLL</button>
 <!-- // === ITEMS v7 === -->
-<div id="itemSlot"><canvas id="itemIcon" width="56" height="56"></canvas><div id="itemName">ITEM</div><div id="itemKey">C = USE GIFT</div></div>
+<div id="itemSlot"><canvas id="itemIcon" width="84" height="84"></canvas><div id="itemName">ITEM</div><div id="itemDesc"></div><div id="itemKey">C / ITEM = USE</div></div>
+<div id="itemTip"><div class="big">TAP ITEM · 按 C 使用道具</div><div class="sub" id="itemTipSub"></div></div>
 <div id="itemWarn"></div>
 <button class="tbtn small" id="btnItem">ITEM</button>
 <div id="msg"></div>
@@ -1198,6 +1215,8 @@ function buildChunk(segIdx) {
   // vegetation & props, seeded per segment
   const R = rng(segIdx * 7919 + 13);
   const lamps = [];
+  const colliders = [];   // COLLISION v7.1 cylinder approx {x,z,r,y0,y1,kind}
+  const addCol = (x, z, r, y0, y1, kind) => { if (Math.abs(x - centerX(z)) < 92) colliders.push({ x, z, r, y0, y1, kind }); };
   const pine = (x, z, s) => {
     /* === ART v7 === round-crowned storybook pine: two fat tiers + snow cap,
        colour stepped to three teals so forests read as one painted shape */
@@ -1208,6 +1227,7 @@ function buildChunk(segIdx) {
     veg.sphere(x, y + 4.4 * s, -z, 2.7 * s, 2.5 * s, 2.7 * s, tc, 9);
     veg.cone(x, y + 5.6 * s, -z, 1.9 * s, 3.6 * s, 8, [tc[0]*1.14, tc[1]*1.15, tc[2]*1.10],
              LVL.snow ? [0.96, 0.97, 1.0] : null);
+    addCol(x, z, 2.5 * s, y, y + 9.2 * s, "TREE");
   };
   const roundTree = (x, z, s, autumn) => {
     const y = terrainH(x, z);
@@ -1218,6 +1238,7 @@ function buildChunk(segIdx) {
                [base[0] * v, base[1] * v, base[2] * v], 9);
     veg.sphere(x + 1.4 * s, y + 3.6 * s, -z + 0.8 * s, 1.6 * s, 1.4 * s, 1.6 * s,
                [base[0] * v * 1.1, base[1] * v * 1.08, base[2] * v], 8);
+    addCol(x, z, 2.6 * s, y, y + 7.2 * s, "TREE");
   };
   if (LVL.city) {
     /* === ART v7 === night mail-route city: indigo silhouette towers, warm
@@ -1237,6 +1258,7 @@ function buildChunk(segIdx) {
         veg.box(x + wx * w * 0.28, y + wy, -z + w / 2 + 0.12, 1.5, 2.0, 0.24,
                 winCols[R() < 0.86 ? Math.floor(R() * 3) : 3]);
       }
+      addCol(x, z, w * 0.66, y, y + hgt + 3, "BUILDING");
       veg.sphere(x, y + hgt + 3.6, -z, 0.55, 0.55, 0.55, [2.0, 0.55, 0.42], 7);  // beacon
       lamps.push([x, y + hgt + 3.6, -z]);
     }
@@ -1255,7 +1277,7 @@ function buildChunk(segIdx) {
     for (let i = 0; i < 6; i++) {  // night-market stalls, striped awnings
       const z = z0 + R() * SEG, side = R() < 0.5 ? -1 : 1;
       const x = centerX(z) + side * (24 + R() * 9), y = terrainH(x, z);
-      veg.box(x, y + 1.6, -z, 5.4, 3.2, 4.2, [0.52, 0.36, 0.24]);
+      veg.box(x, y + 1.6, -z, 5.4, 3.2, 4.2, [0.52, 0.36, 0.24]); addCol(x, z, 3.4, y, y + 4.6, "STALL");
       const awn = [[0.85,0.32,0.24],[0.16,0.55,0.55],[0.92,0.66,0.24]][i % 3];
       for (let st = 0; st < 4; st++)
         veg.box(x - 2.7 + st * 1.8, y + 4.1, -z, 1.8, 0.35, 5.6,
@@ -1282,7 +1304,7 @@ function buildChunk(segIdx) {
     const x = centerX(z) + side * (86 + R() * 30), y = terrainH(x, z);
     veg.cyl(x, y - 2, -z, 26, 19, 20, 9, P.rock[2], 'y');
     veg.cyl(x, y + 16, -z, 19.5, 18, 3.2, 9, P.rock[3], 'y');
-    veg.cyl(x, y + 19, -z, 12, 9, 7, 8, P.rock[1], 'y');
+    veg.cyl(x, y + 19, -z, 12, 9, 7, 8, P.rock[1], 'y'); addCol(x, z, 24, y, y + 26, "MESA");
   }
   if (segIdx % 5 === 3 && !LVL.city) {
     // mail-route signpost: post + two arrow boards + red ribbon
@@ -1348,6 +1370,7 @@ function buildChunk(segIdx) {
       veg.box(x, y + h / 2, -zz, w, h, d, wall, yaw);
       veg.roof(x, y + h, -zz, w + 1.0, 2.6 + R(), d + 1.0, roofC, yaw);
       veg.box(x + w * 0.28, y + h + 1.8, -zz, 0.9, 2.2, 0.9, [0.55, 0.42, 0.36], yaw); // chimney
+      addCol(x, zz, Math.max(w, d) * 0.58, y, y + h + 3.4, "HOUSE");
       // lit windows on both long sides + door
       const cs = Math.cos(yaw), sn = Math.sin(yaw);
       for (const sx of [-1, 1]) for (let k = -1; k <= 1; k++) {
@@ -1367,7 +1390,7 @@ function buildChunk(segIdx) {
     veg.box(mbx + 0.82, mby + 2.35, -mbz, 0.14, 0.7, 0.5, [1.9, 1.55, 0.6]);
     // church tower with glowing clock + lamp posts along the lane
     const tx = bx + 12, tz = z + 6, ty = terrainH(tx, tz);
-    veg.box(tx, ty + 7, -tz, 5, 14, 5, [0.88, 0.84, 0.78]);
+    veg.box(tx, ty + 7, -tz, 5, 14, 5, [0.88, 0.84, 0.78]); addCol(tx, tz, 4.2, ty, ty + 20, "TOWER");
     veg.cone(tx, ty + 14, -tz, 4.0, 6.5, 4, [0.30, 0.34, 0.52], LVL.snow ? [0.95,0.97,1.0] : null);
     veg.box(tx, ty + 10.5, -tz + 2.56, 2.0, 2.0, 0.16,
             P.day ? [0.92, 0.92, 0.88] : [1.9, 1.6, 0.95]);
@@ -1382,7 +1405,7 @@ function buildChunk(segIdx) {
   let mill = null;
   if (segIdx % 13 === 7 && !LVL.city) { // windmill (blades rotate, drawn separately)
     const z = z0 + 30, x = centerX(z) - 40, y = terrainH(x, z);
-    veg.cyl(x, y, -z, 1.7, 0.95, 17, 8, [0.92, 0.89, 0.84], 'y');
+    veg.cyl(x, y, -z, 1.7, 0.95, 17, 8, [0.92, 0.89, 0.84], 'y'); addCol(x, z, 3.2, y, y + 20, "WINDMILL");
     veg.cone(x, y + 17, -z, 2.5, 3.2, 8, [0.55, 0.32, 0.22]);
     veg.box(x, y + 5, -z + 1.45, 1.6, 2.6, 0.2, [0.42, 0.28, 0.17]);
     veg.box(x, y + 11, -z + 1.15, 1.2, 1.4, 0.2,
@@ -1439,11 +1462,11 @@ function buildChunk(segIdx) {
               i % 2 ? [0.94, 0.90, 0.82] : [0.84, 0.32, 0.22], 'y');
     veg.cyl(x, y + 20.8, -z, 2.0, 2.0, 2.6, 8, [0.20, 0.22, 0.34], 'y');
     veg.sphere(x, y + 22.1, -z, 1.25, 1.25, 1.25, [2.2, 1.65, 0.75], 9);
-    veg.cone(x, y + 23.4, -z, 2.5, 2.8, 8, [0.72, 0.26, 0.20]);
+    veg.cone(x, y + 23.4, -z, 2.5, 2.8, 8, [0.72, 0.26, 0.20]); addCol(x, z, 4.0, y, y + 26, "LIGHTHOUSE");
     lamps.push([x, y + 22.1, -z]);
   }
   return { idx: segIdx, land: g.build(), river: river.build(), veg: veg.build(),
-           lamps, mill, falls };
+           lamps, mill, falls, colliders };
 }
 let chunks = [];
 function ensureChunks(dist) {
@@ -2154,6 +2177,10 @@ const sfx = {
   star: () => { tone(880, 0.2, "triangle", 0.16, 1320); tone(1760, 0.16, "sine", 0.05, null, 0.05); },
   hit: () => { noiseHit(0.22, 0.26, { f0: 1400, f1: 180 });
     tone(150, 0.34, "sawtooth", 0.2, 52); tone(74, 0.3, "sine", 0.24, 40); },
+  crash: big => { noiseHit(big ? 0.55 : 0.38, big ? 0.5 : 0.36, { f0: 2600, f1: 90, attack: 0.004 });
+    noiseHit(0.3, 0.2, { type: "highpass", f0: 3400 });           // tearing metal / splinters
+    tone(110, 0.5, "sawtooth", 0.28, 38); tone(58, 0.55, "sine", 0.4, 30);
+    duckMusic(0.5, 0.7); },
   deliver: () => arp([523, 659, 784], 0.095, "triangle", 0.16, 0.26),
   level: () => { tone(196, 0.5, "triangle", 0.12); arp([392, 523, 659, 784], 0.105, "triangle", 0.15, 0.28); },
   near: () => noiseHit(0.34, 0.13, { type: "bandpass", f0: 2400, f1: 500, q: 1.6, attack: 0.07 }),
@@ -2427,6 +2454,35 @@ function damagePlayer(amount, label) {
   sfx.hurt();
   if (S.hull <= 0) { S.hull = 0; explode(S.x, S.y, S.dist, 2.2, true); sfx.boom(true); gameOver(); }
 }
+/* COLLISION v7.1: one physical crash response for terrain, trees,
+   buildings, spires, gates, balloons, birds, rival and enemies —
+   sparks/debris, shake, crash sfx, hull damage (armour/aegis/sun via
+   damagePlayer), bounce away from the surface, speed loss, and 1.2s
+   grace invulnerability so one obstacle cannot chain-hit. */
+let crashCount = 0;
+function crashInto(kind, dmg, nx, ny, big) {
+  if (S.mode !== "fly" || S.invuln > 0) return false;
+  crashCount++;
+  const m = Math.hypot(nx, ny) || 1; nx /= m; ny /= m;
+  S.shake = Math.max(S.shake, big ? 1 : 0.75);
+  S.combo = 1;
+  S.speed *= big ? 0.52 : 0.66;                       // impact bleeds speed
+  S.vx = nx * 34 + S.vx * 0.25;                       // bounce off the surface
+  S.vy = Math.max(S.vy * 0.3, 0) + ny * 22 + 7;
+  S.bank += nx * -0.35;
+  for (let i = 0; i < (big ? 52 : 36); i++) {          // sparks + splinters/debris
+    const a = Math.random() * TAU, sp = 8 + Math.random() * 24;
+    spawnP(S.x, S.y, -S.dist, Math.cos(a) * sp + nx * 12, Math.sin(a) * sp * 0.8 + 4,
+           (Math.random() - 0.5) * 16, 0.5 + Math.random() * 0.8, 2.2 + Math.random() * 1.6,
+           [[1.05, 0.82, 0.3, 0.95], [1.0, 0.5, 0.16, 0.95], [0.42, 0.34, 0.26, 0.9],
+            [0.9, 0.9, 0.92, 0.85]][i % 4]);
+  }
+  flashes.push({ x: S.x, y: S.y, d: S.dist, r: big ? 7 : 5, life: 0.16, max: 0.16, col: [1.0, 0.78, 0.42] });
+  sfx.crash(big);
+  damagePlayer(dmg, "CRASH — " + kind + "! -" + dmg);   // respects armour/aegis/sun
+  S.invuln = Math.max(S.invuln, 1.2);                   // grace: no chain collisions
+  return true;
+}
 function spawnWave() {
   S.waveN++;
   const size = Math.min(LVL.wave + Math.floor(S.waveN / 3), 7 - enemies.length);
@@ -2678,9 +2734,12 @@ function updateCombat(dt) {
         else { e.burst = 0; e.fireT = (e.kind === "pirate" ? 3.0 : 2.7) + Math.random() * 1.5; }
       }
     }
-    /* collision with player */
-    if (Math.abs(rel) < 7 && Math.hypot(e.x - S.x, e.y - S.y) < 8.5) {
-      killEnemy(e); damagePlayer(16, "MID-AIR COLLISION! -16");
+    /* collision with player: BOTH aircraft take damage + bounce apart */
+    if (Math.abs(rel) < 7 && Math.hypot(e.x - S.x, e.y - S.y) < 8.5 && S.invuln <= 0) {
+      const nx = S.x - e.x, ny = S.y - e.y;
+      damageEnemy(e, 4, e.x, e.y, e.d);              // enemy crumples too (may die)
+      e.vx -= nx * 2.2; e.vy -= ny * 1.6; e.spinT = Math.max(e.spinT || 0, 1.4);
+      crashInto("MID-AIR COLLISION", 16, nx, ny, true);
     }
     if (rel < -260) e.dead = true;  // left behind, despawn silently
   }
@@ -2869,14 +2928,14 @@ function updateCombat(dt) {
    "// ITEMS v7" so merges stay clean.
    ===================================================================== */
 const ITEM_DEFS = {
-  kite:    { name: "PAPER KITE",     col: "#ff8a5e" },  // 纸鸢信使 homing kite
-  ink:     { name: "INK CLOUD",      col: "#8f9bb8" },  // 墨云团 dropped behind
-  tailwind:{ name: "TAILWIND WINGS", col: "#7dd8a8" },  // 顺风羽翼 updraft boost
-  sun:     { name: "SUN BLESSING",   col: "#ffe95e" },  // 日冕赐福 invulnerable
-  thunder: { name: "THUNDERCLOUD",   col: "#9be7ff" },  // 雷云召唤 strikes all
-  aegis:   { name: "SKY AEGIS",      col: "#7dd8ff" },  // 晴空护罩 wind shield
-  compass: { name: "COMPASS MAGNET", col: "#ff8fb3" },  // 罗盘磁石 draws coins
-  vortex:  { name: "WIND VORTEX",    col: "#b8e6c9" }   // 气流漩涡 thrown ahead
+  kite:    { name: "PAPER KITE 纸鸢",   col: "#ff7a45", desc: "Homing kite hunts the foe ahead 追踪前方敌人" },
+  ink:     { name: "INK CLOUD 墨云",    col: "#5a648f", desc: "Ink trap dropped behind you 身后陷阱致盲追兵" },
+  tailwind:{ name: "TAILWIND 羽翼",     col: "#3fae72", desc: "Big tailwind speed burst 顺风大加速" },
+  sun:     { name: "SUN 日冕",          col: "#f5b81e", desc: "7s invincible — ram through them 无敌撞飞" },
+  thunder: { name: "THUNDER 雷云",      col: "#7a5cff", desc: "Lightning strikes EVERYONE 全屏雷劈减速" },
+  aegis:   { name: "SKY AEGIS 护罩",    col: "#2ea8e0", desc: "Wind shield blocks one hit 挡一次攻击" },
+  compass: { name: "COMPASS 罗盘",      col: "#e05a8a", desc: "Magnet pulls coins & letters 吸金币" },
+  vortex:  { name: "VORTEX 漩涡",       col: "#2ec4a6", desc: "Thrown whirlwind blasts ahead 前方范围击飞" }
 };
 const ITEM_IDS = Object.keys(ITEM_DEFS);
 /* The canyon spirits favour the trailing courier: gift weights when
@@ -2903,7 +2962,8 @@ const IT = {
   boostT: 0, sunT: 0, aegisT: 0, compassT: 0, slipT: 0, slipSpin: 0, sunArpT: 0,
   rivalHeld: null, rivalHeldT: 0, rivalSpinT: 0, rivalSlowT: 0, rivalBoostT: 0,
   rivalSpin: 0, rivalAim: 0, warnT: 0,
-  used: 0, hits: 0, kills: 0, boxesGot: 0, blocked: 0, rivalUsed: 0
+  used: 0, hits: 0, kills: 0, boxesGot: 0, blocked: 0, rivalUsed: 0,
+  tipT: 0, tipShown: false, firedT: 0
 };
 function resetItems() {
   IT.boxes = []; IT.projs = []; IT.traps = []; IT.nextRow = 430;
@@ -2911,6 +2971,7 @@ function resetItems() {
   IT.boostT = IT.sunT = IT.aegisT = IT.compassT = IT.slipT = 0; IT.slipSpin = 0;
   IT.rivalHeld = null; IT.rivalSpinT = IT.rivalSlowT = IT.rivalBoostT = 0; IT.rivalSpin = 0;
   IT.used = IT.hits = IT.kills = IT.boxesGot = IT.blocked = IT.rivalUsed = 0;
+  IT.tipT = 0; IT.firedT = 0;   // tipShown persists: teach once per session
   spawnBoxRows();
   const forced = (Q.get("item") || "").toLowerCase();   // ?item=kite test hook
   if (ITEM_DEFS[forced]) giveItem(forced);
@@ -2968,7 +3029,7 @@ const isfx = {
   rouletteDone: () => arp([1047, 1319, 1568, 2093], 0.07, "triangle", 0.16, 0.24),
   kite: () => { noiseHit(0.5, 0.16, { type: "bandpass", f0: 900, f1: 3200, q: 1.2, attack: 0.04 });
                  tone(392, 0.4, "sawtooth", 0.05, 1175); },
-  ink: () => tone(784, 0.28, "sine", 0.13, 392),
+  ink: () => { tone(520, 0.4, "sine", 0.16, 130); noiseHit(0.35, 0.1, { type: "lowpass", f0: 900, f1: 200 }); },
   slip: () => { tone(1175, 0.5, "square", 0.06, 294); noiseHit(0.4, 0.1, { type: "bandpass", f0: 2400, f1: 600, q: 2 }); },
   tailwind: () => { arp([523, 659, 784, 1047, 1319], 0.06, "square", 0.07, 0.2);
                     noiseHit(0.8, 0.16, { type: "bandpass", f0: 500, f1: 2600, q: 1, attack: 0.06 }); },
@@ -2978,8 +3039,8 @@ const isfx = {
   aegisUp: () => { tone(659, 0.35, "sine", 0.14, 1319); tone(1976, 0.3, "sine", 0.05, null, 0.08); },
   aegisBreak: () => { noiseHit(0.35, 0.22, { type: "highpass", f0: 2800 });
                        arp([1568, 1175, 784], 0.05, "triangle", 0.12, 0.16); },
-  compass: () => { tone(440, 0.5, "triangle", 0.12, 880); tone(1320, 0.4, "sine", 0.06, 1760, 0.1); },
-  vortex: () => tone(660, 0.45, "sine", 0.12, 1320),
+  compass: () => arp([880, 1175, 1568, 1175, 880, 1568], 0.09, "sine", 0.1, 0.22),
+  vortex: () => { noiseHit(0.6, 0.18, { type: "bandpass", f0: 400, f1: 2400, q: 3 }); tone(880, 0.5, "sine", 0.08, 220); },
   warning: () => { tone(1760, 0.09, "square", 0.07); tone(1760, 0.09, "square", 0.07, null, 0.13); }
 };
 /* ---------------- using items (player) ---------------- */
@@ -3016,6 +3077,7 @@ function paperBurst(x, y, d) {   // kite散成纸片 / feathers, never a firebal
 function useItem() {
   if (S.mode !== "fly" || !IT.held || IT.rouletteT > 0) return false;
   const id = IT.held; IT.held = null; IT.used++;
+  IT.tipT = 0; IT.firedT = 0.35;   // slot flash + tutorial done: clear feedback it fired
   const burst = (x, y, d, col, n) => { for (let i = 0; i < (n || 22); i++) {
     const a = Math.random() * TAU;
     spawnP(x, y, -d, Math.cos(a) * 13, Math.sin(a) * 13, 5, 0.7, 2.8, col); } };
@@ -3023,17 +3085,17 @@ function useItem() {
     const target = nearestFoeAhead(560);
     IT.projs.push({ kind: "kite", owner: "player", x: S.x, y: S.y - 1, d: S.dist + 6,
                     vx: S.vx * 0.3, vy: 0, vd: S.speed + 70, target, life: 6, t: 0, spin: 0 });
-    showMsg(target ? "PAPER KITE AWAY!" : "PAPER KITE AWAY!", 1.2); isfx.kite();
+    showMsg("PAPER KITE AWAY! 纸鸢出击", 1.4, ITEM_DEFS.kite.col); isfx.kite();
   } else if (id === "ink") {
     IT.traps.push({ x: S.x, y: S.y, d: S.dist - 16, owner: "player", life: 28, ph: Math.random() * TAU });
-    showMsg("INK CLOUD LEFT BEHIND!", 1.1); isfx.ink();
+    showMsg("INK CLOUD LEFT BEHIND! 墨云陷阱", 1.4, ITEM_DEFS.ink.col); isfx.ink();
   } else if (id === "tailwind") {
     IT.boostT = 2.6; S.shake = Math.max(S.shake, 0.25);
-    showMsg("TAILWIND WINGS — THE CANYON PUSHES YOU!", 1.2); isfx.tailwind();
+    showMsg("TAILWIND! 顺风加速", 1.4, ITEM_DEFS.tailwind.col); isfx.tailwind();
     burst(S.x, S.y, S.dist, [0.62, 0.95, 0.78, 0.95], 30);
   } else if (id === "sun") {
     IT.sunT = 7; S.invuln = Math.max(S.invuln, 0.3);
-    showMsg("SUN BLESSING — FLY THROUGH THEM!", 1.6); arp([1047, 1319, 1568, 2093, 2637], 0.07, "triangle", 0.15, 0.3);
+    showMsg("SUN BLESSING! 日冕无敌", 1.8, ITEM_DEFS.sun.col); arp([1047, 1319, 1568, 2093, 2637], 0.07, "triangle", 0.15, 0.3);
     burst(S.x, S.y, S.dist, [1.05, 0.9, 0.35, 0.95], 36);
   } else if (id === "thunder") {
     isfx.thunder(); S.shake = Math.max(S.shake, 0.55);
@@ -3047,16 +3109,16 @@ function useItem() {
     if (boss && !S.bossDown) for (const part of boss.parts)
       if (part.alive) damageBossPart(part, 2, boss.x + part.dx, boss.y + part.dy, boss.d);
     IT.hits += struck + 1; S.score += 250;
-    showMsg("THUNDERCLOUD! THE SKY ANSWERS +250", 1.8);
+    showMsg("THUNDERCLOUD! 雷云全屏 +250", 2.0, ITEM_DEFS.thunder.col);
   } else if (id === "aegis") {
-    IT.aegisT = 20; showMsg("SKY AEGIS — WIND AROUND YOU!", 1.2); isfx.aegisUp();
+    IT.aegisT = 20; showMsg("SKY AEGIS! 晴空护罩", 1.4, ITEM_DEFS.aegis.col); isfx.aegisUp();
     burst(S.x, S.y, S.dist, [0.5, 0.85, 1.0, 0.9], 26);
   } else if (id === "compass") {
-    IT.compassT = 8; showMsg("COMPASS MAGNET — LOST LETTERS COME HOME!", 1.2); isfx.compass();
+    IT.compassT = 8; showMsg("COMPASS MAGNET! 罗盘吸金", 1.4, ITEM_DEFS.compass.col); isfx.compass();
   } else if (id === "vortex") {
     IT.projs.push({ kind: "vortex", owner: "player", x: S.x, y: S.y + 1, d: S.dist + 7,
                     vx: S.vx * 0.5, vy: 10, vd: S.speed + 72, target: null, life: 1.15, t: 0, spin: 0 });
-    showMsg("WIND VORTEX THROWN AHEAD!", 1.1); isfx.vortex();
+    showMsg("WIND VORTEX! 气流漩涡", 1.4, ITEM_DEFS.vortex.col); isfx.vortex();
   }
   return true;
 }
@@ -3180,14 +3242,15 @@ function updateItems(dt) {
     if (IT.tickT <= 0) { IT.tickT = 0.075; IT.rouletteShow = ITEM_IDS[Math.floor(Math.random() * 8)]; isfx.tick(); }
     if (IT.rouletteT <= 0) {
       giveItem(IT.rouletteItem); isfx.rouletteDone();
-      showMsg((rival.dist - S.dist > 170 ? "THE CANYON FAVOURS THE TRAILING COURIER — " : "") +
-              ITEM_DEFS[IT.held].name + " — PRESS C / ITEM!", 1.6);
+      if (!IT.tipShown) { IT.tipShown = true; IT.tipT = 4.5; }   // first parcel: teach ITEM/C
+      showMsg(ITEM_DEFS[IT.held].name + " — TAP ITEM / PRESS C!", 2.0, ITEM_DEFS[IT.held].col);
       for (let i = 0; i < 26; i++) { const a = Math.random() * TAU;
         spawnP(S.x + Math.cos(a) * 7, S.y + Math.sin(a) * 7, -S.dist,
                Math.cos(a) * 11, Math.sin(a) * 11, 4, 0.7, 2.6, [1.05, 0.85, 0.35, 0.95]); }
     }
   }
   if (IT.held) IT.heldT += dt;
+  IT.tipT = Math.max(0, IT.tipT - dt); IT.firedT = Math.max(0, IT.firedT - dt);
   /* demo autopilot fires items so ?demo=1 shows the system off */
   if ((DEMO || SHOT) && IT.held && IT.heldT > 1.3) useItem();
   /* wind-bell parcel pickup: one gift at a time; opening takes 0.8s */
@@ -3573,7 +3636,15 @@ function itemHud() {
   const flying = S.mode === "fly";
   slot.style.display = flying ? "block" : "none";
   const btn = document.getElementById("btnItem");
-  if (btn) btn.classList.toggle("ready", !!IT.held);
+  if (btn) { btn.classList.toggle("ready", !!IT.held);
+             btn.classList.toggle("empty", !IT.held && IT.rouletteT <= 0);
+             btn.textContent = IT.held ? "ITEM!" : "ITEM"; }
+  const tip = document.getElementById("itemTip");
+  if (tip) { const on = flying && IT.tipT > 0 && !!IT.held;
+    tip.style.display = on ? "block" : "none";
+    if (on) document.getElementById("itemTipSub").textContent =
+      ITEM_DEFS[IT.held].name + " — " + ITEM_DEFS[IT.held].desc; }
+  slot.classList.toggle("fired", IT.firedT > 0);
   const warn = document.getElementById("itemWarn");
   const danger = flying ? itemDanger() : null;
   if (warn) {
@@ -3586,18 +3657,22 @@ function itemHud() {
     : IT.aegisT > 0 ? "SKY AEGIS ON"
     : IT.compassT > 0 ? "COMPASS " + IT.compassT.toFixed(0) + "s"
     : IT.boostT > 0 ? "TAILWIND!" : "";
-  const key = show + "|" + (IT.rouletteT > 0) + "|" + active;
+  const key = show + "|" + (IT.rouletteT > 0) + "|" + active + "|" + (IT.firedT > 0);
   if (key === itemHudKey && IT.rouletteT <= 0) return;
   itemHudKey = key;
   const cv = document.getElementById("itemIcon"), g = cv.getContext("2d");
   g.clearRect(0, 0, cv.width, cv.height);
-  drawItemIcon(g, show, cv.width / 2, cv.height / 2, 30);
+  drawItemIcon(g, show, cv.width / 2, cv.height / 2, 40);
   slot.classList.toggle("ready", !!IT.held);
   slot.classList.toggle("rolling", IT.rouletteT > 0);
   document.getElementById("itemName").textContent =
-    IT.rouletteT > 0 ? "UNTYING THE STRING…" : IT.held ? ITEM_DEFS[IT.held].name : "FIND A PARCEL";
+    IT.rouletteT > 0 ? "OPENING… 开匣中" : IT.held ? ITEM_DEFS[IT.held].name : "FIND A PARCEL 找风铃匣";
+  document.getElementById("itemName").style.color = IT.held ? ITEM_DEFS[IT.held].col : "#4a2c14";
+  document.getElementById("itemDesc").textContent =
+    IT.rouletteT > 0 ? "The canyon decides… 峡谷赐福中" :
+    IT.held ? ITEM_DEFS[IT.held].desc : "Fly through a wind-bell parcel 撞开风铃匣得道具";
   document.getElementById("itemKey").textContent =
-    active || (IT.held ? "PRESS C / ITEM" : "C = USE GIFT");
+    active || (IT.held ? "▶ TAP ITEM / 按 C 使用" : "C / ITEM = USE 使用");
 }
 function itemStatsHtml() {   // 邮路战报 mail-route report
   return "<br><b>MAIL-ROUTE REPORT</b> — delivered " + S.delivered +
@@ -3763,8 +3838,11 @@ addEventListener("pointerup", e => {
     if (e.button === 2) { mouseLock = false; fireMissile(); }
   }
 });
-function showMsg(txt, dur) {
+function showMsg(txt, dur, col) {
   const el = document.getElementById("msg"); el.textContent = txt; S.msgT = dur || 1.4;
+  el.style.color = col || "#fff";
+  el.style.borderTopColor = el.style.borderBottomColor = col || "rgba(255,240,214,.55)";
+  el.style.textShadow = col ? "0 2px 18px rgba(0,0,0,.9),0 0 26px " + col : "";
 }
 let selectedLevel = clamp(parseInt(Q.get("level") || "0", 10) || Math.min(SAVE.unlocked, 5), 1, 5);
 function startGame(levelIdx) {
@@ -3890,7 +3968,8 @@ function showTitle() {
     "<div class='paintrow'>PAINT " + paints + "<span style='color:#bfe3ff'>" + PAINTS[SAVE.paint].name + "</span></div>" +
     "<p class='controls'><span class='keys'>WASD/←→↑↓</span> steer · <span class='keys'>SPACE / mouse</span> fire · " +
     "<span class='keys'>hold X / right-mouse</span> lock, release = missile<br>" +
-    "<span class='keys'>SHIFT</span> nitro · <span class='keys'>C</span> use parcel gift · <span class='keys'>B</span> drop cargo · " +
+    "<span class='keys'>SHIFT</span> nitro · <span class='keys'>B</span> drop cargo · " +
+    "<b style='color:#ffd75e'>ITEMS 道具: fly through a wind-bell parcel 撞风铃匣 → tap ITEM / press C 使用</b><br>" +
     "<span class='keys'>double-tap ←/→</span> barrel roll · drag + buttons on touch</p>" +
     "<button id='takeoff'>TAKE OFF · ROUTE " + selectedLevel + "</button>";
   document.getElementById("title").style.display = "flex";
@@ -3936,6 +4015,19 @@ function autopilot(dt) {
       tx = s.x + (S.x >= s.x ? 34 : -34); ty = Math.max(ty, Math.min(s.h + 20, 78));
     }
   }
+  // COLLISION v7.1 autopilot: dodge trees/buildings, climb over rising terrain
+  for (const c of chunks) {
+    if (!c.colliders) continue;
+    for (const col of c.colliders) {
+      const dz = col.z - S.dist;
+      if (dz > 25 && dz < 200 && Math.abs(col.x - S.x) < col.r + 17 && S.y < col.y1 + 9) {
+        tx = col.x + (S.x >= col.x ? col.r + 30 : -(col.r + 30));
+        ty = Math.max(ty, Math.min(col.y1 + 15, 84));
+      }
+    }
+  }
+  const ghAhead = Math.max(terrainH(S.x, S.dist + 90), terrainH(tx, S.dist + 130));
+  if (S.y < ghAhead + 17) ty = Math.max(ty, Math.min(ghAhead + 24, 86));
   if (!IT.held && IT.rouletteT <= 0) {   // ITEMS v7 demo: line up on a wind-bell parcel
     const bx = IT.boxes.filter(b => !b.taken && b.d > S.dist + 25 && b.d < S.dist + 300)
                        .sort((a, b) => Math.abs(a.x - S.x) - Math.abs(b.x - S.x))[0];
@@ -3998,6 +4090,7 @@ function update(dt) {
   S.dist += S.speed * dt;
   S.shake = Math.max(0, S.shake - dt * 2.4);
   spawnAhead();
+  ensureChunks(S.dist);   // COLLISION v7.1 colliders live with chunks, keep them built
   // wingtip contrails + exhaust
   const wz = -(S.dist);
   for (const side of [-6.9, 6.9])
@@ -4047,23 +4140,48 @@ function update(dt) {
     if (dz < -8 || dz > 8 || s.hit) continue;
     const dx = Math.abs(S.x - s.x);
     if (dx < s.w && S.y < s.h && S.invuln <= 0) {
-      s.hit = true; S.hull -= 26; S.combo = 1; S.shake = 1;
-      showMsg("HULL BREACH! -26", 1.3); sfx.hit();
-      for (let i = 0; i < 34; i++) spawnP(S.x, S.y, -S.dist, (Math.random()-0.5)*22,
-        (Math.random()-0.5)*22, 8, 0.8, 3.4, [1.0, 0.45, 0.2]);
-      if (S.hull <= 0) { S.hull = 0; gameOver(); return; }
+      s.hit = true;
+      crashInto("ROCK SPIRE", 26, S.x >= s.x ? 1 : -1, 0.45, true);
+      if (S.hull <= 0) return;
     } else if (!s.near && dz < 2 && dx < s.w + 9 && S.y < s.h + 6) {
       s.near = true; S.nearCount++; S.score += 50; showMsg("Near miss! +50", 1.0); sfx.near();
     }
   }
-  // ground scrape
+  // terrain & canyon-wall collision: heightfield + gradient normal
   const gh = terrainH(S.x, S.dist);
-  if (S.y < gh + 4.5) {
-    S.y = gh + 4.5; S.vy = Math.abs(S.vy) * 0.4 + 4;
-    if (!S._scrape || S.t - S._scrape > 1.2) {
-      S._scrape = S.t; S.hull -= 12; S.shake = 0.8; showMsg("TERRAIN! -12", 1.1); sfx.hit();
-      if (S.hull <= 0) { S.hull = 0; gameOver(); return; }
+  if (S.y < gh + 3.4) {
+    const slope = (terrainH(S.x + 4, S.dist) - terrainH(S.x - 4, S.dist)) / 8;
+    const wall = Math.abs(S.x - centerX(S.dist)) > 50;
+    S.y = gh + 3.4;
+    if (S.invuln <= 0) {
+      crashInto(wall ? "CANYON WALL" : "TERRAIN", wall ? 18 : 13, -slope, 1, wall);
+      if (S.hull <= 0) return;
+    } else S.vy = Math.max(S.vy, 6);   // grace period: slide along, don't sink
+  }
+  // chunk colliders: trees / houses / towers / buildings / windmill …
+  if (S.invuln <= 0) {
+    outer: for (const c of chunks) {
+      if (!c.colliders) continue;
+      for (const col of c.colliders) {
+        const dz = col.z - S.dist;
+        if (dz < -7 || dz > 7) continue;
+        if (S.y < col.y0 - 1 || S.y > col.y1) continue;
+        const dx = S.x - col.x, rr = col.r + 3.2;      // + plane half-span approx
+        if (dx * dx + dz * dz < rr * rr) {
+          const tree = col.kind === "TREE";
+          crashInto(col.kind, tree ? 9 : 17, dx || (S.x >= centerX(S.dist) ? 1 : -1), 0.4, !tree);
+          S.x = col.x + (dx >= 0 ? 1 : -1) * (rr + 1.5);  // push clear of the trunk/wall
+          break outer;
+        }
+      }
     }
+    if (S.hull <= 0) return;
+  }
+  // rival courier mid-air collision: both bounce, rival spins
+  if (Math.abs(rival.dist - S.dist) < 8 && Math.hypot(rival.x - S.x, rival.y - S.y) < 9 && S.invuln <= 0) {
+    IT.rivalSpinT = Math.max(IT.rivalSpinT, 1.8);
+    crashInto("RIVAL COURIER", 12, S.x - rival.x, S.y - rival.y, true);
+    if (S.hull <= 0) return;
   }
   // runway delivery: every 4000 m, strip from +520 to +980
   const seg = Math.floor(S.dist / 4000), local = S.dist - seg * 4000;
@@ -4113,19 +4231,17 @@ function update(dt) {
     b.x += b.drift * dt; b.y += Math.sin(S.t * 0.9 + b.ph) * dt * 1.6;
     if (b.hit || Math.abs(b.d - S.dist) > 9) continue;
     if (Math.hypot(S.x - b.x, S.y - (b.y + 4)) < 11 && S.invuln <= 0) {
-      b.hit = true; S.hull -= 18; S.combo = 1; S.shake = 0.9;
-      showMsg("BALLOON HIT! -18", 1.3); sfx.hit();
-      for (let i = 0; i < 30; i++) spawnP(b.x, b.y + 4, -b.d, (Math.random()-0.5)*20,
-        (Math.random()-0.5)*20, 7, 0.8, 3.2, [0.95, 0.4, 0.4]);
-      if (S.hull <= 0) { S.hull = 0; gameOver(); return; }
+      b.hit = true;
+      crashInto("BALLOON", 18, S.x - b.x, S.y - (b.y + 4), false);
+      if (S.hull <= 0) return;
     }
   }
   for (const b of birds) {
     b.x += b.vx * dt; b.y += Math.sin(S.t * 6 + b.ph) * dt * 3;
     if (Math.abs(b.d - S.dist) < 6 && Math.hypot(S.x - b.x, S.y - b.y) < 5 && S.invuln <= 0 && !b.hit) {
-      b.hit = true; S.hull -= 6; S.shake = Math.max(S.shake, 0.45);
-      showMsg("BIRD STRIKE! -6", 1.0); sfx.hit();
-      if (S.hull <= 0) { S.hull = 0; gameOver(); return; }
+      b.hit = true;
+      crashInto("BIRD STRIKE", 6, S.x - b.x, 0.6, false);
+      if (S.hull <= 0) return;
     }
   }
   /* ----- rock gates ----- */
@@ -4139,9 +4255,9 @@ function update(dt) {
       for (let i = 0; i < 46; i++) spawnP(g.x + (Math.random()-0.5)*24, 8 + Math.random()*36, -g.d,
         (Math.random()-0.5)*8, Math.random()*6, 7, 1.0, 2.6, [1.0, 0.78, 0.3]);
     } else if (Math.abs(dx) < 27 && S.y < 58 && S.invuln <= 0) {
-      g.hit = true; S.hull -= 22; S.combo = 1; S.shake = 1;
-      showMsg("GATE CRASH! -22", 1.4); sfx.hit();
-      if (S.hull <= 0) { S.hull = 0; gameOver(); return; }
+      g.hit = true;
+      crashInto("ROCK GATE", 22, dx >= 0 ? 1 : -1, 0.4, true);
+      if (S.hull <= 0) return;
     } else showMsg("Gate missed", 0.9);
   }
   /* ----- cargo drops ----- */
@@ -5131,7 +5247,7 @@ else if (DEMO || Q.get("level")) startGame(selectedLevel);
 else showTitle();
 requestAnimationFrame(frame);
 /* test hook */
-window.__game = { S, rival, update, startGame, showTitle, doRoll, doDrop, fireMissile, spawnBoss,
+window.__game = { S, rival, update, startGame, crashInto, chunks: () => chunks, crashes: () => crashCount, showTitle, doRoll, doDrop, fireMissile, spawnBoss,
   SAVE, LEVELS, objProg, setPaint, stageShot,
   perf: () => ({ ms: +PERF.ms.toFixed(2), draws: PERF.draws, tris: Math.round(PERF.tris),
                  post: POST_OK, shadow: !!shadowRT, renderScale }),
