@@ -168,36 +168,36 @@ function rng(seed) { let s = seed >>> 0 || 1; return () => { s = (s * 1664525 + 
 
 /* ---------- palettes ---------- */
 const PAL = {
-  dusk: { skyTop: [0.075, 0.065, 0.30], skyMid: [0.42, 0.22, 0.44], skyHor: [1.06, 0.54, 0.29], fog: [0.52, 0.36, 0.44], fogD: 0.00082,
-          sunDir: [-0.20, 0.26, -1], sunCol: [1.12, 0.66, 0.38], amb: 0.36, diff: 1.18, night: 0,
-          ambSky: [0.46, 0.38, 0.68], ambGnd: [0.36, 0.25, 0.20], exp: 1.04, bloom: 0.62, bloomTh: 0.78, shade: 0.82, snow: [0.98, 0.86, 0.80],
-          grass: [[0.15, 0.36, 0.14], [0.26, 0.44, 0.16], [0.42, 0.48, 0.20], [0.19, 0.40, 0.20]],
-          rock: [[0.46, 0.26, 0.18], [0.58, 0.35, 0.22], [0.38, 0.21, 0.16], [0.66, 0.44, 0.27]],
-          tree: [0.09, 0.29, 0.16], river: [0.13, 0.36, 0.52], cloud: [0.99, 0.71, 0.64] },
+  dusk: { skyTop: [0.30, 0.36, 0.72], skyMid: [0.78, 0.52, 0.72], skyHor: [1.05, 0.72, 0.50], fog: [0.86, 0.62, 0.66], fogD: 0.00095,
+          sunDir: [-0.20, 0.26, -1], sunCol: [1.05, 0.74, 0.50], amb: 0.52, diff: 0.82, night: 0,
+          ambSky: [0.62, 0.56, 0.86], ambGnd: [0.52, 0.40, 0.34], exp: 1.0, bloom: 0.30, bloomTh: 0.88, shade: 0.55, snow: [0.98, 0.86, 0.80],
+          grass: [[0.36, 0.58, 0.36], [0.46, 0.66, 0.38], [0.62, 0.70, 0.40], [0.40, 0.62, 0.44]],
+          rock: [[0.76, 0.52, 0.44], [0.86, 0.62, 0.48], [0.66, 0.46, 0.44], [0.92, 0.70, 0.54]],
+          tree: [0.16, 0.44, 0.32], river: [0.42, 0.70, 0.84], cloud: [1.02, 0.82, 0.76] },
   day:  { skyTop: [0.13, 0.40, 0.88], skyMid: [0.40, 0.64, 0.94], skyHor: [0.78, 0.88, 0.98], fog: [0.70, 0.81, 0.94], fogD: 0.00068,
           sunDir: [0.45, 0.85, -0.6], sunCol: [1.04, 0.99, 0.88], amb: 0.34, diff: 1.08, night: 0,
           ambSky: [0.48, 0.62, 0.92], ambGnd: [0.40, 0.38, 0.28], exp: 1.00, bloom: 0.45, bloomTh: 0.88, shade: 0.80, snow: [0.97, 0.98, 1.0],
           grass: [[0.17, 0.44, 0.17], [0.29, 0.52, 0.19], [0.46, 0.56, 0.24], [0.21, 0.48, 0.24]],
           rock: [[0.45, 0.29, 0.20], [0.58, 0.38, 0.25], [0.35, 0.23, 0.17], [0.64, 0.46, 0.30]],
           tree: [0.12, 0.38, 0.20], river: [0.16, 0.42, 0.60], cloud: [1, 1, 1] },
-  night:{ skyTop: [0.008, 0.018, 0.075], skyMid: [0.035, 0.075, 0.21], skyHor: [0.085, 0.13, 0.29], fog: [0.055, 0.09, 0.20], fogD: 0.0010,
-          sunDir: [0.4, 0.55, -0.8], sunCol: [0.72, 0.82, 1.0], amb: 0.30, diff: 0.78, night: 1,
-          ambSky: [0.24, 0.33, 0.60], ambGnd: [0.13, 0.15, 0.23], exp: 1.06, bloom: 0.85, bloomTh: 0.58, shade: 0.52, snow: [0.72, 0.80, 0.98],
-          grass: [[0.06, 0.17, 0.11], [0.09, 0.22, 0.12], [0.12, 0.24, 0.13], [0.08, 0.19, 0.15]],
-          rock: [[0.20, 0.17, 0.23], [0.27, 0.22, 0.28], [0.15, 0.13, 0.19], [0.34, 0.28, 0.33]],
-          tree: [0.04, 0.14, 0.10], river: [0.12, 0.30, 0.52], cloud: [0.55, 0.62, 0.82] }
+  night:{ skyTop: [0.05, 0.08, 0.28], skyMid: [0.16, 0.20, 0.48], skyHor: [0.42, 0.36, 0.62], fog: [0.30, 0.30, 0.54], fogD: 0.00105,
+          sunDir: [0.4, 0.55, -0.8], sunCol: [0.72, 0.82, 1.0], amb: 0.50, diff: 0.70, night: 1,
+          ambSky: [0.24, 0.33, 0.60], ambGnd: [0.13, 0.15, 0.23], exp: 1.0, bloom: 0.42, bloomTh: 0.74, shade: 0.42, snow: [0.72, 0.80, 0.98],
+          grass: [[0.16, 0.34, 0.30], [0.20, 0.40, 0.32], [0.26, 0.44, 0.34], [0.18, 0.38, 0.36]],
+          rock: [[0.36, 0.34, 0.52], [0.44, 0.40, 0.58], [0.30, 0.30, 0.48], [0.52, 0.48, 0.64]],
+          tree: [0.10, 0.30, 0.28], river: [0.30, 0.52, 0.78], cloud: [0.62, 0.66, 0.90] }
 };
-PAL.snow = { skyTop: [0.20, 0.42, 0.80], skyHor: [0.82, 0.90, 1.0], fog: [0.78, 0.86, 0.97], fogD: 0.00078,
-          sunDir: [0.55, 0.72, -0.65], sunCol: [1.0, 0.98, 0.94], amb: 0.62, diff: 0.82, night: 0,
+PAL.snow = { skyTop: [0.38, 0.60, 0.94], skyHor: [0.94, 0.92, 0.98], fog: [0.86, 0.88, 0.98], fogD: 0.00095,
+          sunDir: [0.55, 0.72, -0.65], sunCol: [1.02, 0.96, 0.88], amb: 0.66, diff: 0.66, night: 0,
           grass: [[0.90, 0.93, 0.99], [0.84, 0.89, 0.98], [0.94, 0.96, 1.0], [0.80, 0.86, 0.96]],
-          rock: [[0.42, 0.46, 0.58], [0.52, 0.56, 0.68], [0.34, 0.38, 0.50], [0.62, 0.66, 0.78]],
-          tree: [0.10, 0.30, 0.24], river: [0.55, 0.78, 0.95], cloud: [1, 1, 1] };
-PAL.desert = { skyTop: [0.14, 0.46, 0.88], skyHor: [0.98, 0.85, 0.60], fog: [0.92, 0.80, 0.60], fogD: 0.00066,
+          rock: [[0.58, 0.62, 0.80], [0.68, 0.70, 0.86], [0.50, 0.56, 0.76], [0.78, 0.80, 0.92]],
+          tree: [0.14, 0.42, 0.36], river: [0.62, 0.84, 0.98], cloud: [1, 1, 1] };
+PAL.desert = { skyTop: [0.36, 0.62, 0.94], skyHor: [1.02, 0.86, 0.64], fog: [0.96, 0.84, 0.66], fogD: 0.00085,
           sunDir: [-0.35, 0.95, -0.55], sunCol: [1.05, 0.95, 0.80], amb: 0.60, diff: 0.88, night: 0,
           grass: [[0.88, 0.72, 0.44], [0.82, 0.64, 0.38], [0.93, 0.78, 0.52], [0.78, 0.60, 0.36]],
           rock: [[0.72, 0.46, 0.30], [0.80, 0.55, 0.36], [0.62, 0.38, 0.26], [0.86, 0.64, 0.44]],
           tree: [0.30, 0.48, 0.26], river: [0.20, 0.55, 0.62], cloud: [1.0, 0.97, 0.92] };
-PAL.storm = { skyTop: [0.10, 0.11, 0.24], skyHor: [0.42, 0.40, 0.55], fog: [0.34, 0.33, 0.46], fogD: 0.00135,
+PAL.storm = { skyTop: [0.26, 0.30, 0.54], skyHor: [0.66, 0.62, 0.78], fog: [0.58, 0.56, 0.72], fogD: 0.00125,
           sunDir: [0.3, 0.5, -0.8], sunCol: [0.72, 0.74, 0.92], amb: 0.44, diff: 0.62, night: 0,
           grass: [[0.16, 0.28, 0.20], [0.20, 0.32, 0.21], [0.26, 0.34, 0.22], [0.18, 0.30, 0.24]],
           rock: [[0.30, 0.27, 0.36], [0.38, 0.34, 0.44], [0.24, 0.22, 0.30], [0.46, 0.42, 0.52]],
@@ -356,12 +356,12 @@ const MESH = program(`
       float n1 = fbm(vWorld.xz * 0.16);
       float n2 = noise(vWorld.xz * 1.35);
       float n3 = noise(vWorld.xz * 5.2);
-      albedo *= 0.86 + 0.30 * n1;                    // large patchiness
-      albedo *= 1.0 + (n2 - 0.5) * 0.34 * fade;      // mid grain
-      albedo *= 1.0 + (n3 - 0.5) * 0.30 * fade;      // fine grit
+      albedo *= 0.93 + 0.16 * n1;                    // large patchiness
+      albedo *= 1.0 + (n2 - 0.5) * 0.14 * fade;      // mid grain
+      albedo *= 1.0 + (n3 - 0.5) * 0.10 * fade;      // fine grit
       // strata banding on steep rock
       float strata = sin(vWorld.y * 0.72 + n1 * 7.0);
-      albedo *= 1.0 + strata * 0.17 * smoothstep(0.25, 0.7, slope);
+      albedo *= 1.0 + strata * 0.08 * smoothstep(0.25, 0.7, slope);
       // exposed rock on steep faces, scree tint at mid slope
       vec3 rockTint = albedo * vec3(1.06, 0.92, 0.82) + vec3(0.05, 0.02, 0.0);
       albedo = mix(albedo, rockTint, smoothstep(0.38, 0.72, slope) * 0.55);
@@ -381,7 +381,7 @@ const MESH = program(`
       // normal perturbation (rock roughness / grass tufts)
       vec3 pert = vec3(noise(vWorld.xz * 1.15) - 0.5, 0.0,
                        noise(vWorld.zx * 1.15 + 31.0) - 0.5);
-      N = normalize(N0 + pert * (0.35 + 0.85 * slope) * fade * (1.0 - snowM * 0.7));
+      N = normalize(N0 + pert * (0.10 + 0.30 * slope) * fade * (1.0 - snowM * 0.7));
     } else if (uDetail > 1.5 && uDetail < 2.5) {    /* ---- river ---- */
       float flow = fbm(vec2(vWorld.x * 0.55, vWorld.z * 0.10 + uTime * 1.15));
       float ripple = noise(vec2(vWorld.x * 2.6, vWorld.z * 0.85 + uTime * 3.4));
@@ -403,8 +403,8 @@ const MESH = program(`
     /* ---- lighting: hemisphere ambient + wrapped diffuse + shadow ---- */
     vec3 hemi = mix(uAmbGnd, uAmbSky, N.y * 0.5 + 0.5) * uAmb;
     float ndl = dot(N, uSun);
-    float dif = clamp((ndl + 0.28) / 1.28, 0.0, 1.0);
-    dif *= dif * (3.0 - 2.0 * dif);
+    float dif = clamp((ndl + 0.42) / 1.42, 0.0, 1.0);
+    dif = mix(dif, floor(dif * 3.0 + 0.5) / 3.0, 0.55);  // illustration tone bands
     float sh = shadowFactor(N0);
     vec3 col = albedo * (hemi * mix(0.66, 1.0, sh) + uDiff * dif * uSunCol * sh);
     // specular (water glints / glossy paint)
@@ -423,7 +423,7 @@ const MESH = program(`
     float sunAmt = pow(max(dot(viewDir, uSun), 0.0), 8.0);
     vec3 fogCol = mix(uFog, uSunCol * 1.02, sunAmt * (0.40 - 0.26 * uNight));
     float hFac = 0.55 + 0.75 * exp(-max(vWorld.y, 0.0) * 0.010);
-    float f = 1.0 - exp(-uFogD * uFogD * dist * dist * hFac);
+    float f = 1.0 - exp(-uFogD * uFogD * dist * dist * hFac * 1.9);  // layered aerial perspective
     col = mix(col, fogCol, clamp(f, 0.0, 1.0));
     if (uShadowDbg > 0.5) {
       vec3 lc = vLight.xyz / vLight.w;
@@ -948,11 +948,14 @@ function terrainColor(x, z, h) {
     const v = 0.88 + n * 0.3;
     return [base[0]*v, base[1]*v, base[2]*v];
   }
-  // rock strata bands
-  const band = Math.floor((h + n * 9) / 7.0);
+  // illustration hills: sage grass washes over pastel rock bands
+  const band = Math.floor((h + n * 9) / 9.0);
   const base = P.rock[Math.abs(band) % 4];
-  const v = 0.74 + n * 0.5;
+  const v = 0.86 + n * 0.30;
   let c = [base[0]*v, base[1]*v, base[2]*v];
+  const gmix = clamp(0.85 - h / 85, 0, 0.72) * (0.45 + n * 0.75);
+  const g = P.grass[Math.floor(n * 7) % 4];
+  c = [lerp(c[0], g[0], gmix), lerp(c[1], g[1], gmix), lerp(c[2], g[2], gmix)];
   const capH = LVL.snow ? 40 : 100;
   if (h > capH) { const s = clamp((h - capH) / (LVL.snow ? 42 : 34), 0, LVL.snow ? 0.9 : 0.34);
     const cap = LVL.snow ? [0.96, 0.97, 1.0] : P.snow;
@@ -1010,9 +1013,9 @@ function buildChunk(segIdx) {
       const z = z0 + R() * SEG, side = R() < 0.5 ? -1 : 1;
       const x = centerX(z) + side * (52 + R() * 36), y = terrainH(x, z);
       const w = 9 + R() * 8, hgt = 22 + R() * 42;
-      const body = [[0.10,0.12,0.24],[0.14,0.11,0.26],[0.09,0.16,0.28]][i % 3];
+      const body = [[0.30,0.32,0.56],[0.38,0.30,0.58],[0.26,0.40,0.60]][i % 3];
       veg.box(x, y + hgt / 2, -z, w, hgt, w, body, R() * 0.5);
-      const winCols = [[1.7,1.35,0.7],[0.7,1.5,1.7],[1.7,0.8,1.45],[0.95,1.7,1.3]]; // HDR: blooms
+      const winCols = [[1.45,1.15,0.62],[0.62,1.25,1.45],[1.45,0.72,1.25],[0.85,1.45,1.15]]; // HDR: blooms
       for (let wy = 4; wy < hgt - 3; wy += 5.6) for (let wx = -1; wx <= 1; wx++) {
         if (R() < 0.42) continue;
         veg.box(x + wx * w * 0.28, y + wy, -z + w / 2 + 0.12, 1.5, 2.0, 0.24, winCols[Math.floor(R() * 4)]);
@@ -1813,20 +1816,25 @@ function spawnAhead() {
 let touchFire = false, touchLock = false, mouseFire = false, mouseLock = false;
 function explode(x, y, d, scale, hot) {
   scale = scale || 1;
-  flashes.push({ x, y, d, r: 6 * scale, life: 0.32, max: 0.32, col: [1.0, 0.82, 0.45] });
+  flashes.push({ x, y, d, r: 4.6 * scale, life: 0.22, max: 0.22, col: [1.0, 0.86, 0.55] });
   flashes.push({ x, y, d, r: 3.4 * scale, life: 0.5, max: 0.5, col: [1.0, 0.45, 0.16] });
-  const n = Math.round(46 * scale);
+  const n = Math.round(72 * scale);
   for (let i = 0; i < n; i++) {
     const a = Math.random() * TAU, b = (Math.random() - 0.5) * 2, sp = (7 + Math.random() * 26) * scale;
     const cols = hot ? [[1.05,0.85,0.35,0.95],[1.0,0.5,0.14,0.95],[1.0,0.3,0.12,0.9],[0.35,0.33,0.36,0.5]]
                      : [[1.0,0.62,0.18,0.95],[1.0,0.42,0.14,0.9],[0.4,0.38,0.4,0.45],[1.05,0.85,0.4,0.9]];
     spawnP(x, y, -d, Math.cos(a) * sp, Math.sin(a) * sp * 0.8 + b * 6, (Math.random() - 0.5) * sp * 0.9,
-           0.55 + Math.random() * 0.85, (2.2 + Math.random() * 3.4) * scale, cols[i % 4]);
+           0.4 + Math.random() * 0.9, (1.1 + Math.random() * 2.0) * scale, cols[i % 4]);
   }
   for (let i = 0; i < Math.round(14 * scale); i++)  // lingering smoke
     spawnP(x + (Math.random() - 0.5) * 6 * scale, y + (Math.random() - 0.5) * 6 * scale, -d,
            (Math.random() - 0.5) * 5, 3.5 + Math.random() * 4, (Math.random() - 0.5) * 5,
-           1.4 + Math.random() * 1.2, 4.6 * scale, [0.30, 0.29, 0.33, 0.34]);
+           1.6 + Math.random() * 1.4, 5.2 * scale, [0.26, 0.25, 0.29, 0.22]);
+  for (let i = 0; i < Math.round(16 * scale); i++) {  // tumbling debris
+    const a = Math.random() * TAU, sp = (12 + Math.random() * 30) * scale;
+    spawnP(x, y, -d, Math.cos(a) * sp, Math.abs(Math.sin(a)) * sp * 0.7 + 4,
+           (Math.random() - 0.5) * sp, 0.9 + Math.random() * 0.9,
+           1.5 * scale, [0.16, 0.14, 0.15, 0.9]); }
 }
 function damagePlayer(amount, label) {
   if (S.mode !== "fly" || S.invuln > 0) return;
@@ -1855,7 +1863,7 @@ function spawnWave() {
       orbitR: 24 + Math.random() * 22, flash: 0, dead: false
     });
   }
-  showMsg("⚠ HOSTILES INBOUND!", 1.5); sfx.alarm();
+  showMsg("HOSTILES INBOUND", 1.5); sfx.alarm();
 }
 function aimCandidate(maxD) {
   // nearest shootable thing ahead: enemy, boss part, or incoming missile
@@ -1911,7 +1919,7 @@ function fireMissile() {
   S.missiles--; S.mslFired++; S.locked = false; S.lockT = 0;
   missiles.push({ x: S.x, y: S.y - 1.6, d: S.dist + 3, vx: S.vx * 0.4, vy: -3, vd: S.speed + 26,
                   target: S.lockTarget, life: 7, t: 0 });
-  showMsg("🚀 MISSILE AWAY!", 1.0); sfx.launch();
+  showMsg("MISSILE AWAY", 1.0); sfx.launch();
   return true;
 }
 function killEnemy(e) {
@@ -1921,8 +1929,9 @@ function killEnemy(e) {
   S.score += pts; SAVE.coins += coinBonus; saveGame();
   S.hull = Math.min(S.maxHull, S.hull + 2);  // salvage repair
   explode(e.x, e.y, e.d, pirate ? 1.7 : 1.25, true); sfx.boom(pirate);
+  S.hitStop = pirate ? 0.09 : 0.055; S.shake = Math.max(S.shake, 0.28);
   wrecks.push({ kind: e.kind, x: e.x, y: e.y, d: e.d, vx: e.vx * 0.6, vy: 2, vd: e.vd * 0.75, spin: 0, bank: e.bank });
-  showMsg((pirate ? "💥 PIRATE SPLASHED! +" : "💥 SPLASHED! +") + pts + "  🪙+" + coinBonus, 1.5);
+  showMsg((pirate ? "PIRATE SPLASHED  +" : "SPLASHED  +") + pts + "  ·  +" + coinBonus, 1.5);
   if (S.lockTarget && S.lockTarget.e === e) { S.lockTarget = null; S.locked = false; S.lockT = 0; }
 }
 function damageEnemy(e, dmg, hx, hy, hd) {
@@ -1985,7 +1994,7 @@ function bossDefeated() {
   for (let i = 0; i < 7; i++)
     setTimeout(() => { if (boss) { explode(boss.x + (Math.random() - 0.5) * 40,
       boss.y + (Math.random() - 0.5) * 22, boss.d + (Math.random() - 0.5) * 30, 2.6, true); sfx.boom(true); } }, i * 210);
-  S.shake = 1; showMsg("🏆 " + LVL.bossName.replace("☠ ", "") + " DESTROYED! +3000", 3);
+  S.shake = 1; showMsg("" + LVL.bossName.replace("☠ ", "") + " DESTROYED! +3000", 3);
   sfx.fanfare();
   setTimeout(() => { if (S.mode === "fly" && S.bossDown) levelComplete(); }, 2400);
 }
@@ -2233,7 +2242,7 @@ function updateCombat(dt) {
     if (Math.hypot(S.x - c.x, S.y - c.y) < 10.5) {
       c.done = true; S.coinsRun++; SAVE.coins++; S.score += 25;
       S.coinChain++; S.coinChainT = 1.6; sfx.coin(S.coinChain);
-      if (S.coinChain === 8) { S.score += 200; showMsg("🪙 COIN STRING! +200", 1.2); }
+      if (S.coinChain === 8) { S.score += 200; showMsg("COIN STRING  +200", 1.2); }
       for (let i = 0; i < 8; i++) spawnP(c.x, c.y, -c.d, (Math.random() - 0.5) * 12,
         (Math.random() - 0.5) * 12, 5, 0.55, 2.4, [1.05, 0.85, 0.3, 0.95]);
     }
@@ -2462,7 +2471,7 @@ function levelComplete() {
   const grade = (S.score >= 12000 && hullFrac > 0.45) ? "S" : S.score >= 8500 ? "A" : S.score >= 5000 ? "B" : "C";
   const last = campLevel >= 5;
   document.getElementById("card").innerHTML =
-    "<h1>" + (last ? "🏆 CAMPAIGN COMPLETE!" : "⭐ STAGE CLEAR!") + "</h1>" +
+    "<h1>" + (last ? "CAMPAIGN COMPLETE!" : "⭐ STAGE CLEAR!") + "</h1>" +
     "<h2>STAGE " + campLevel + " · " + LVL.name + " · GRADE " + grade + "</h2>" +
     "<p>" + statsHtml() + "</p>" +
     (last ? "<p>All five stages cleared — the sky is yours, ace. Replay any stage from the hangar!</p>"
@@ -2589,20 +2598,20 @@ function update(dt) {
   S.rollCd = Math.max(0, S.rollCd - dt);
   S.invuln = Math.max(0, S.invuln - dt);
   if (S.rollT > 0) S.rollT = Math.max(0, S.rollT - dt);
-  if (S.cargo <= 0 && S.cargoT > 0) { S.cargoT -= dt; if (S.cargoT <= 0) { S.cargo = 1; showMsg("📦 CARGO RELOADED", 0.9); } }
+  if (S.cargo <= 0 && S.cargoT > 0) { S.cargoT -= dt; if (S.cargoT <= 0) { S.cargo = 1; showMsg("CARGO RELOADED", 0.9); } }
   if (S.y < 28) S.lowTime += dt;
   S.bestCombo = Math.max(S.bestCombo, S.combo);
   const targetSpeed = 34 + S.throttle * 58 + S.level * 2.2 + SAVE.up.engine * 3.2 + (S.boosting ? 40 : 0);
   S.speed += (targetSpeed - S.speed) * Math.min(1, dt * 0.9);
   S.stall = S.speed < 46;
-  S.vx += (steerX * (46 + SAVE.up.engine * 2) + S.wind * 0.55 + S.storm * Math.sin(S.t * 7.3) * 17 - S.vx) * Math.min(1, dt * 2.6);
-  S.vy += (steerY * (30 + SAVE.up.engine * 1.6) - S.vy) * Math.min(1, dt * 2.8);
+  S.vx += (steerX * (52 + SAVE.up.engine * 2) + S.wind * 0.55 + S.storm * Math.sin(S.t * 7.3) * 17 - S.vx) * Math.min(1, dt * 3.4);
+  S.vy += (steerY * (34 + SAVE.up.engine * 1.6) - S.vy) * Math.min(1, dt * 3.6);
   if (S.stall) S.vy -= 26 * dt;
   S.x += S.vx * dt; S.y += S.vy * dt;
   const cx = centerX(S.dist);
   S.x = clamp(S.x, cx - 76, cx + 76);
   S.y = clamp(S.y, 7, 92);
-  S.bank += ((clamp(-steerX * 0.72 - S.vx * 0.006, -0.68, 0.68)) - S.bank) * Math.min(1, dt * 4.5);
+  S.bank += ((clamp(-steerX * 0.80 - S.vx * 0.006, -0.76, 0.76)) - S.bank) * Math.min(1, dt * 5.2);
   S.pitch += ((steerY * 0.34) - S.pitch) * Math.min(1, dt * 4);
   const prevDist = S.dist;
   S.dist += S.speed * dt;
@@ -2681,7 +2690,7 @@ function update(dt) {
       S.y < 17 && Math.abs(S.x - centerX(S.dist)) < 17) {
     lastRunwaySeg = seg;
     S.score += 150; S.hull = Math.min(S.maxHull, S.hull + 4);
-    showMsg("LOW PASS! +150 — DROP ON 🎯", 1.5); sfx.deliver();
+    showMsg("LOW PASS  +150", 1.5); sfx.deliver();
     for (let i = 0; i < 40; i++) spawnP(S.x, S.y - 2, -S.dist, (Math.random()-0.5)*18,
       Math.random()*9, 6, 1.0, 3.2, [0.5, 1.0, 0.65]);
   }
@@ -2797,6 +2806,7 @@ function update(dt) {
 
 /* ---------- render ---------- */
 let perfT = 0, camRight = [1, 0, 0], camUp = [0, 1, 0];
+const camLag = { x: 0, y: 44, bank: 0 };
 const skyQuad = (() => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, 1,1, -1,-1, 1,1, -1,1]), gl.STATIC_DRAW); return b; })();
 let renderScale = 1, dtEma = 16, adaptFrames = 0;
@@ -2849,14 +2859,21 @@ function render(dt) {
   const asp = canvas.width / canvas.height;
   const shakeX = S.shake ? (Math.random() - 0.5) * S.shake * 1.6 : 0;
   const shakeY = S.shake ? (Math.random() - 0.5) * S.shake * 1.6 : 0;
-  const camX = S.x * 0.92 + centerX(S.dist) * 0.08 + shakeX;
-  const camY = S.y + 5.8 + shakeY;
-  const camZ = -S.dist + 21.5;
+  // cinematic chase cam: low, close, lagged laterally so the plane leads
+  // the frame; look point raised so the aircraft sits in the lower third
+  const kLag = 1 - Math.exp(-dt * 3.2);
+  camLag.x += (S.x - camLag.x) * kLag;
+  camLag.y += (S.y - camLag.y) * (1 - Math.exp(-dt * 2.4));
+  camLag.bank += (S.bank - camLag.bank) * (1 - Math.exp(-dt * 2.0));
+  const camX = camLag.x * 0.94 + centerX(S.dist) * 0.06 - S.bank * 3.2 + shakeX;
+  const camY = camLag.y + 4.4 + shakeY;
+  const camZ = -S.dist + 19.2 - clamp((S.speed - 80) / 90, 0, 1) * 2.2;
   CAM = [camX, camY, camZ];
-  const lookX = S.x * 0.94 + centerX(S.dist + 130) * 0.06;
-  const view = mLook(CAM, [lookX, S.y + 1.1, -S.dist - 90], [Math.sin(S.bank * 0.32), 1, 0]);
+  const lookX = S.x * 0.96 + centerX(S.dist + 150) * 0.04;
+  const view = mLook(CAM, [lookX, S.y + 3.4, -S.dist - 110],
+                     [Math.sin(camLag.bank * 0.42), 1, 0]);
   FOGMUL = 1 + (S.storm || 0) * 1.9;
-  const fov = 1.08 + clamp((S.speed - 60) / 260, 0, 0.14) + (S.boosting ? 0.09 : 0);
+  const fov = 1.02 + clamp((S.speed - 55) / 210, 0, 0.20) + (S.boosting ? 0.10 : 0);
   VIEW = view; VP = mMul(mPersp(fov, asp, 0.5, 2800), view);
   camRight = [view[0], view[4], view[8]];
   camUp = [view[1], view[5], view[9]];
@@ -2865,8 +2882,10 @@ function render(dt) {
   /* plane / rival transforms + control-surface deflections */
   const rollAngle = S.rollT > 0 ? S.rollDir * TAU * (1 - S.rollT / 0.72) : 0;
   const bankVis = S.bank + rollAngle;
-  const planeModel = mMul(mTrans(S.x, S.y, -S.dist),
-                      mMul(mRotZ(bankVis), mMul(mRotX(-S.pitch), mRotY(Math.PI))));
+  const vib = Math.sin(perfT * 47) * 0.035 * (0.4 + S.throttle);
+  const planeModel = mMul(mTrans(S.x, S.y + vib, -S.dist),
+                      mMul(mRotZ(bankVis), mMul(mRotX(-S.pitch),
+                           mMul(mRotY(Math.PI), mScale(1.14, 1.14, 1.14)))));
   const bankRate = dt > 0.001 ? clamp((S.bank - prevBank) / dt, -2.4, 2.4) : 0;
   prevBank = S.bank;
   const playerCtl = {
@@ -3502,11 +3521,11 @@ function stageShot(n) {
       coins.push({ d: D + 38 + i * 14, x: S.x + 4 + Math.sin(i / 7 * Math.PI) * 19,
                    y: S.y - 5 + Math.sin(i / 7 * Math.PI) * 11, done: false });
     S.lockTarget = { kind: "enemy", e: pirate }; S.lockT = 0.55; S.locked = true;
-    mission = { type: "kills", label: "💥 SPLASH 3 HOSTILES", need: 3, time: 38, reward: 600, base: S.kills - 2, prog: 2 };
+    mission = { type: "kills", label: "SPLASH 3 HOSTILES", need: 3, time: 38, reward: 600, base: S.kills - 2, prog: 2 };
     Object.assign(S, { score: 6840, kills: 4, coinsRun: 23, combo: 9, rings: 11, t: 96, nitro: 68 });
     SAVE.coins = 412;
     rival.dist = D + 168; rival.x = S.x - 34; rival.y = S.y + 11; rival.bank = 0.3; S.pos = 2;
-    showMsg("💥 SPLASHED! +300  🪙+6", 5);
+    showMsg("SPLASHED  +300  ·  +6", 5);
   } else if (n === 2) {    // STAGE 4 night city: fortress boss barrage + missile away
     S.bank = 0.30; S.pitch = 0.05; S.y = clamp(S.y, 36, 52);
     spawnBoss();
@@ -3531,7 +3550,7 @@ function stageShot(n) {
     Object.assign(S, { score: 15930, kills: 11, coinsRun: 58, combo: 12, rings: 24, t: 264,
                        nitro: 74, objDone: true, bossSpawned: true });
     SAVE.coins = 1035;
-    showMsg("🚀 MISSILE AWAY!", 5);
+    showMsg("MISSILE AWAY", 5);
   } else {                 // STAGE 2 snow peaks: coin ribbon, drones, ring ahead
     S.bank = 0.36; S.pitch = -0.04;
     addFoe("drone", 104, -22, 8);
@@ -3543,13 +3562,14 @@ function stageShot(n) {
     rings.push({ d: D + 205, x: S.x + 4, y: S.y + 6, done: false, pulse: 1 });
     pickups.push({ d: D + 96, x: S.x + 18, y: S.y - 5, done: false });
     tracerStream(S.x - 22, S.y + 8, D + 104);
-    mission = { type: "coins", label: "🪙 GRAB 12 COINS", need: 12, time: 31, reward: 450, base: S.coinsRun - 7, prog: 7 };
+    mission = { type: "coins", label: "GRAB 12 COINS", need: 12, time: 31, reward: 450, base: S.coinsRun - 7, prog: 7 };
     Object.assign(S, { score: 9210, kills: 3, coinsRun: 31, combo: 8, rings: 14, t: 141, nitro: 59 });
     SAVE.coins = 640;
     rival.dist = D + 118; rival.x = S.x + 26; rival.y = S.y + 9; rival.bank = -0.32; S.pos = 2;
-    showMsg("🪙 COIN STRING! +200", 5);
+    showMsg("COIN STRING  +200", 5);
   }
   S.msgT = 5;
+  camLag.x = S.x; camLag.y = S.y; camLag.bank = S.bank;
   document.getElementById("title").style.display = "none";
 }
 
@@ -3561,6 +3581,7 @@ function frame(ts) {
   const frameStart = performance.now();
   const rawDt = (ts - lastTs) / 1000;
   let dt = Math.min(rawDt, 0.05); lastTs = ts;
+  if (S.hitStop > 0) { S.hitStop -= dt; dt *= 0.12; }  // kill hitstop
   perfT += dt;
   if (S.mode === "fly" && !SHOT) update(dt);
   else if (!SHOT) { // title backdrop: slow scenic drift
