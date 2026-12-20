@@ -157,6 +157,25 @@
     .gauge canvas{width:44px;height:44px} #compass{width:132px !important;height:40px !important}
     #bars{width:118px;font-size:8px;letter-spacing:.14em} #windLine{font-size:9px;letter-spacing:.08em}
   }
+  /* // === ITEMS v7 === envelope/postmark HUD slot, warning, ITEM button */
+  #itemSlot{position:absolute;top:104px;left:22px;z-index:4;width:88px;text-align:center;
+    pointer-events:none;padding:7px 4px 6px;border:2px dashed rgba(160,60,50,.65);border-radius:6px;
+    background:linear-gradient(160deg,rgba(247,239,219,.92),rgba(238,222,188,.88));
+    box-shadow:0 4px 18px rgba(0,0,0,.35)}
+  #itemSlot.ready{border-color:rgba(255,215,94,.95);box-shadow:0 0 18px rgba(255,190,60,.55)}
+  #itemSlot.rolling{border-color:rgba(155,231,255,.95);box-shadow:0 0 18px rgba(90,200,255,.6)}
+  #itemIcon{display:block;margin:0 auto}
+  #itemName{font-size:9px;line-height:1.3;font-weight:700;letter-spacing:.12em;color:#5a3a20;margin-top:2px;
+    }
+  #itemKey{font-size:8px;font-weight:700;letter-spacing:.14em;color:#a03c32;margin-top:2px;white-space:nowrap}
+  #itemWarn{position:absolute;bottom:196px;left:50%;transform:translateX(-50%);z-index:5;display:none;
+    font-size:14px;font-weight:700;letter-spacing:.22em;text-indent:.22em;color:#ff6b5e;white-space:nowrap;
+    text-shadow:0 2px 12px rgba(0,0,0,.9);pointer-events:none;animation:itemWarnBlink .45s steps(2) infinite}
+  @keyframes itemWarnBlink{50%{opacity:.25}}
+  #btnItem{bottom:154px;left:16px;right:auto;color:#ffe9a8;border-color:rgba(255,215,94,.55)}
+  #btnItem.ready{background:rgba(255,170,40,.42);border-color:#ffd75e;box-shadow:0 0 20px rgba(255,190,60,.75)}
+  @media (max-width:760px){ #itemSlot{top:88px;left:12px;width:70px;padding:5px 2px 4px}
+    #itemName{font-size:8px} #itemKey{font-size:7px} #itemWarn{font-size:11px;bottom:210px} }
   @media (max-width:400px){ #compass{display:none} #panel .gauge:nth-child(3){display:none} #bars{width:118px} }
   @media (max-width:560px){ #card h1{font-size:21px;letter-spacing:.22em;text-indent:.22em}
     #card{padding:18px 16px} #card p{font-size:12.5px} #card p.brief{font-size:10px}
@@ -212,6 +231,10 @@
 <button class="tbtn small" id="btnBoost">BOOST</button>
 <button class="tbtn small" id="btnDrop">DROP</button>
 <button class="tbtn small" id="btnRoll">ROLL</button>
+<!-- // === ITEMS v7 === -->
+<div id="itemSlot"><canvas id="itemIcon" width="56" height="56"></canvas><div id="itemName">ITEM</div><div id="itemKey">C = USE GIFT</div></div>
+<div id="itemWarn"></div>
+<button class="tbtn small" id="btnItem">ITEM</button>
 <div id="msg"></div>
 <div id="stall">STALL</div>
 <div id="panel">
@@ -2396,6 +2419,7 @@ function explode(x, y, d, scale, hot) {
 }
 function damagePlayer(amount, label) {
   if (S.mode !== "fly" || S.invuln > 0) return;
+  if (itemTryBlockDamage(amount, label)) return;   // ITEMS v7 sky aegis / sun blessing
   const dmg = amount * (1 - 0.07 * SAVE.up.armor);
   S.hull -= dmg; S.dmgFlash = 1; S.shake = Math.max(S.shake, 0.55);
   if (dmg >= 9) S.combo = 1;
@@ -2831,8 +2855,795 @@ function updateCombat(dt) {
   S.hitMark = Math.max(0, S.hitMark - dt);
 }
 
+
+/* =====================================================================
+   // === ITEMS v7 ===  风铃匣与峡谷赐福 (Wind-Bell Parcels & Canyon Gifts)
+   Identity: a courier plane in a hand-painted canyon — ride the wind,
+   deliver the mail, outfly the rival courier. The wind is the road,
+   and the weapon. Rows of wind-bell parcels (red-string gift boxes)
+   hang over the mail route; opening one takes 0.8s while the canyon
+   decides its gift — the canyon spirits favour the trailing courier,
+   so gifts grow stronger the further behind you fly. The rival
+   courier grabs parcels too and answers with paper kites, ink clouds
+   and tailwinds. Hooks outside this block are one-liners tagged
+   "// ITEMS v7" so merges stay clean.
+   ===================================================================== */
+const ITEM_DEFS = {
+  kite:    { name: "PAPER KITE",     col: "#ff8a5e" },  // 纸鸢信使 homing kite
+  ink:     { name: "INK CLOUD",      col: "#8f9bb8" },  // 墨云团 dropped behind
+  tailwind:{ name: "TAILWIND WINGS", col: "#7dd8a8" },  // 顺风羽翼 updraft boost
+  sun:     { name: "SUN BLESSING",   col: "#ffe95e" },  // 日冕赐福 invulnerable
+  thunder: { name: "THUNDERCLOUD",   col: "#9be7ff" },  // 雷云召唤 strikes all
+  aegis:   { name: "SKY AEGIS",      col: "#7dd8ff" },  // 晴空护罩 wind shield
+  compass: { name: "COMPASS MAGNET", col: "#ff8fb3" },  // 罗盘磁石 draws coins
+  vortex:  { name: "WIND VORTEX",    col: "#b8e6c9" }   // 气流漩涡 thrown ahead
+};
+const ITEM_IDS = Object.keys(ITEM_DEFS);
+/* The canyon spirits favour the trailing courier: gift weights when
+   LEADING (gap<<0) vs TRAILING (gap>>0). Leaders draw quiet defence
+   (ink cloud / sky aegis / compass); trailers draw the great gifts
+   (sun blessing / thundercloud / tailwind / paper kite). */
+const ITEM_W_LEAD  = { kite: 10, ink: 26, tailwind: 8,  sun: 2,  thunder: 1,  aegis: 22, compass: 16, vortex: 10 };
+const ITEM_W_TRAIL = { kite: 20, ink: 4,  tailwind: 22, sun: 16, thunder: 14, aegis: 6,  compass: 8,  vortex: 12 };
+function rollItem(gap) {           // gap>0 means the roller is behind
+  const bf = clamp(gap / 420, -1, 1) * 0.5 + 0.5;   // 0 leading .. 1 trailing
+  let tot = 0; const w = {};
+  for (const id of ITEM_IDS) {
+    w[id] = lerp(ITEM_W_LEAD[id], ITEM_W_TRAIL[id], bf) +
+            ((id === "kite" || id === "vortex") ? campLevel * 0.8 : 0);
+    tot += w[id];
+  }
+  let r = Math.random() * tot;
+  for (const id of ITEM_IDS) { r -= w[id]; if (r <= 0) return id; }
+  return "ink";
+}
+const IT = {
+  boxes: [], projs: [], traps: [], nextRow: 430,
+  held: null, heldT: 0, rouletteT: 0, rouletteItem: null, rouletteShow: null, tickT: 0,
+  boostT: 0, sunT: 0, aegisT: 0, compassT: 0, slipT: 0, slipSpin: 0, sunArpT: 0,
+  rivalHeld: null, rivalHeldT: 0, rivalSpinT: 0, rivalSlowT: 0, rivalBoostT: 0,
+  rivalSpin: 0, rivalAim: 0, warnT: 0,
+  used: 0, hits: 0, kills: 0, boxesGot: 0, blocked: 0, rivalUsed: 0
+};
+function resetItems() {
+  IT.boxes = []; IT.projs = []; IT.traps = []; IT.nextRow = 430;
+  IT.held = null; IT.heldT = 0; IT.rouletteT = 0; IT.rouletteItem = null;
+  IT.boostT = IT.sunT = IT.aegisT = IT.compassT = IT.slipT = 0; IT.slipSpin = 0;
+  IT.rivalHeld = null; IT.rivalSpinT = IT.rivalSlowT = IT.rivalBoostT = 0; IT.rivalSpin = 0;
+  IT.used = IT.hits = IT.kills = IT.boxesGot = IT.blocked = IT.rivalUsed = 0;
+  spawnBoxRows();
+  const forced = (Q.get("item") || "").toLowerCase();   // ?item=kite test hook
+  if (ITEM_DEFS[forced]) giveItem(forced);
+}
+function spawnBoxRows() {
+  while (IT.nextRow < S.dist + 1150) {
+    const d = IT.nextRow, cx = centerX(d), y = 36 + (hash2(d, 7) * 20);
+    for (const off of [-30, -15, 0, 15, 30])
+      IT.boxes.push({ d, x: cx + off, y: y + Math.abs(off) * 0.14, taken: false, respawnT: 0, ph: hash2(d, off) * TAU });
+    IT.nextRow += 600 + hash2(d, 3) * 260;
+  }
+  IT.boxes = IT.boxes.filter(b => b.d > S.dist - 90);
+}
+function giveItem(id) { IT.held = id; IT.heldT = 0; IT.rouletteT = 0; }
+function itemSpeedBonus() {
+  return (IT.boostT > 0 ? 46 : 0) + (IT.sunT > 0 ? 26 : 0) - (IT.slipT > 0 ? 26 : 0);
+}
+function itemFovBonus() {
+  return (IT.boostT > 0 ? 0.16 * Math.min(1, IT.boostT) : 0) + (IT.sunT > 0 ? 0.07 : 0);
+}
+function itemBankSpin() { return IT.slipT > 0 ? IT.slipSpin : 0; }  // ink/kite tumble
+function itemRivalBankSpin() { return IT.rivalSpinT > 0 ? IT.rivalSpin : 0; }
+function itemRivalScale() { return IT.rivalSlowT > 0 ? 0.85 : 1; }
+function itemEnemyScale(e) { return e.slowT > 0 ? 0.8 : 1; }  // thunder-struck, wings droop
+/* sky aegis / sun blessing intercept for damagePlayer (hook lives there) */
+function itemTryBlockDamage(amount, label) {
+  if (IT.sunT > 0) { S.score += 15; return true; }
+  if (IT.aegisT > 0) {
+    IT.aegisT = 0; IT.blocked++; S.score += 80;
+    showMsg("SKY AEGIS TURNED IT ASIDE! +80", 1.3); isfx.aegisBreak();
+    for (let i = 0; i < 30; i++) { const a = Math.random() * TAU;
+      spawnP(S.x + Math.cos(a) * 8, S.y + Math.sin(a) * 8, -S.dist,
+             Math.cos(a) * 16, Math.sin(a) * 16, 6, 0.6, 2.8, [0.5, 0.85, 1.0, 0.95]); }
+    return true;
+  }
+  return false;
+}
+function itemComboKill(e) {   // gift kills feed combo + score + mail-route report
+  IT.kills++; S.combo = Math.min(16, S.combo + 1); S.score += 120 * Math.min(S.combo, 8);
+}
+function itemDamageEnemy(e, dmg, hx, hy, hd) {
+  const wasDead = e.dead;
+  damageEnemy(e, dmg, hx, hy, hd);
+  if (!wasDead && e.dead) itemComboKill(e);
+}
+function rivalHit(kindLabel, spinT) {
+  IT.hits++; IT.rivalSpinT = Math.max(IT.rivalSpinT, spinT || 2.2);
+  S.combo = Math.min(16, S.combo + 1); S.score += 400;
+  showMsg(kindLabel + " — RIVAL COURIER UNBALANCED! +400", 1.8); isfx.slip();
+}
+/* ---------------- item sfx (WebAudio synth, same buses as sfx) ---------------- */
+const isfx = {
+  pickup: () => { tone(2093, 0.5, "sine", 0.12); tone(3136, 0.4, "sine", 0.05, null, 0.02); tone(1568, 0.35, "triangle", 0.07, null, 0.09); }, // wind-bell chime
+  tick: () => tone(1568, 0.045, "square", 0.05),
+  rouletteDone: () => arp([1047, 1319, 1568, 2093], 0.07, "triangle", 0.16, 0.24),
+  kite: () => { noiseHit(0.5, 0.16, { type: "bandpass", f0: 900, f1: 3200, q: 1.2, attack: 0.04 });
+                 tone(392, 0.4, "sawtooth", 0.05, 1175); },
+  ink: () => tone(784, 0.28, "sine", 0.13, 392),
+  slip: () => { tone(1175, 0.5, "square", 0.06, 294); noiseHit(0.4, 0.1, { type: "bandpass", f0: 2400, f1: 600, q: 2 }); },
+  tailwind: () => { arp([523, 659, 784, 1047, 1319], 0.06, "square", 0.07, 0.2);
+                    noiseHit(0.8, 0.16, { type: "bandpass", f0: 500, f1: 2600, q: 1, attack: 0.06 }); },
+  sunArp: n => tone([1047, 1319, 1568, 2093][n % 4], 0.22, "triangle", 0.11),
+  thunder: () => { noiseHit(0.9, 0.5, { f0: 5200, f1: 90, attack: 0.003 });
+                   tone(98, 0.8, "sine", 0.5, 32); duckMusic(0.6, 0.8); },
+  aegisUp: () => { tone(659, 0.35, "sine", 0.14, 1319); tone(1976, 0.3, "sine", 0.05, null, 0.08); },
+  aegisBreak: () => { noiseHit(0.35, 0.22, { type: "highpass", f0: 2800 });
+                       arp([1568, 1175, 784], 0.05, "triangle", 0.12, 0.16); },
+  compass: () => { tone(440, 0.5, "triangle", 0.12, 880); tone(1320, 0.4, "sine", 0.06, 1760, 0.1); },
+  vortex: () => tone(660, 0.45, "sine", 0.12, 1320),
+  warning: () => { tone(1760, 0.09, "square", 0.07); tone(1760, 0.09, "square", 0.07, null, 0.13); }
+};
+/* ---------------- using items (player) ---------------- */
+function nearestFoeAhead(maxRel) {
+  let best = null, bestRel = 1e9;
+  for (const e of enemies) {
+    const rel = e.d - S.dist;
+    if (!e.dead && rel > 6 && rel < maxRel && rel < bestRel) { best = { kind: "enemy", e }; bestRel = rel; }
+  }
+  const rRel = rival.dist - S.dist;
+  if (rRel > 6 && rRel < maxRel && rRel < bestRel) { best = { kind: "rival" }; bestRel = rRel; }
+  if (boss && !S.bossDown) {
+    const part = boss.parts.find(p => p.alive && p.mesh !== "core") || boss.parts.find(p => p.alive);
+    const rel = boss.d - S.dist;
+    if (part && rel > 6 && rel < maxRel && rel < bestRel) best = { kind: "boss", part };
+  }
+  return best;
+}
+function foePos(t) {
+  if (!t) return null;
+  if (t.kind === "enemy") return t.e.dead ? null : { x: t.e.x, y: t.e.y, d: t.e.d };
+  if (t.kind === "rival") return { x: rival.x, y: rival.y, d: rival.dist };
+  if (t.kind === "boss") return (boss && t.part.alive)
+    ? { x: boss.x + t.part.dx, y: boss.y + t.part.dy, d: boss.d + (t.part.dz || 0) } : null;
+  return null;
+}
+function paperBurst(x, y, d) {   // kite散成纸片 / feathers, never a fireball
+  for (let i = 0; i < 42; i++) { const a = Math.random() * TAU;
+    spawnP(x, y, -d, Math.cos(a) * (6 + Math.random() * 14), Math.sin(a) * 10 + 3,
+           (Math.random() - 0.5) * 12, 0.9 + Math.random() * 0.6, 2.6,
+           [[0.98, 0.93, 0.82, 0.95], [1.0, 0.62, 0.35, 0.9], [0.95, 0.95, 0.97, 0.9]][i % 3]); }
+  noiseHit(0.35, 0.16, { type: "bandpass", f0: 2600, f1: 700, q: 1.2 });
+}
+function useItem() {
+  if (S.mode !== "fly" || !IT.held || IT.rouletteT > 0) return false;
+  const id = IT.held; IT.held = null; IT.used++;
+  const burst = (x, y, d, col, n) => { for (let i = 0; i < (n || 22); i++) {
+    const a = Math.random() * TAU;
+    spawnP(x, y, -d, Math.cos(a) * 13, Math.sin(a) * 13, 5, 0.7, 2.8, col); } };
+  if (id === "kite") {
+    const target = nearestFoeAhead(560);
+    IT.projs.push({ kind: "kite", owner: "player", x: S.x, y: S.y - 1, d: S.dist + 6,
+                    vx: S.vx * 0.3, vy: 0, vd: S.speed + 70, target, life: 6, t: 0, spin: 0 });
+    showMsg(target ? "PAPER KITE AWAY — IT KNOWS THE WAY!" : "PAPER KITE AWAY!", 1.2); isfx.kite();
+  } else if (id === "ink") {
+    IT.traps.push({ x: S.x, y: S.y, d: S.dist - 16, owner: "player", life: 28, ph: Math.random() * TAU });
+    showMsg("INK CLOUD LEFT BEHIND!", 1.1); isfx.ink();
+  } else if (id === "tailwind") {
+    IT.boostT = 2.6; S.shake = Math.max(S.shake, 0.25);
+    showMsg("TAILWIND WINGS — THE CANYON PUSHES YOU!", 1.2); isfx.tailwind();
+    burst(S.x, S.y, S.dist, [0.62, 0.95, 0.78, 0.95], 30);
+  } else if (id === "sun") {
+    IT.sunT = 7; S.invuln = Math.max(S.invuln, 0.3);
+    showMsg("SUN BLESSING — FLY THROUGH THEM!", 1.6); arp([1047, 1319, 1568, 2093, 2637], 0.07, "triangle", 0.15, 0.3);
+    burst(S.x, S.y, S.dist, [1.05, 0.9, 0.35, 0.95], 36);
+  } else if (id === "thunder") {
+    isfx.thunder(); S.shake = Math.max(S.shake, 0.55);
+    flashes.push({ x: S.x, y: S.y + 6, d: S.dist + 40, r: 26, life: 0.22, max: 0.22, col: [0.75, 0.9, 1.0] });
+    let struck = 0;
+    for (const e of [...enemies]) if (!e.dead) {
+      e.slowT = 4.5; e.spinT = Math.max(e.spinT || 0, 1.2); struck++;
+      explode(e.x, e.y, e.d, 0.55, true); itemDamageEnemy(e, 2, e.x, e.y, e.d);
+    }
+    IT.rivalSlowT = 4.5; IT.rivalSpinT = Math.max(IT.rivalSpinT, 1.0);
+    if (boss && !S.bossDown) for (const part of boss.parts)
+      if (part.alive) damageBossPart(part, 2, boss.x + part.dx, boss.y + part.dy, boss.d);
+    IT.hits += struck + 1; S.score += 250;
+    showMsg("THUNDERCLOUD! THE SKY ANSWERS +250", 1.8);
+  } else if (id === "aegis") {
+    IT.aegisT = 20; showMsg("SKY AEGIS — WIND AROUND YOU!", 1.2); isfx.aegisUp();
+    burst(S.x, S.y, S.dist, [0.5, 0.85, 1.0, 0.9], 26);
+  } else if (id === "compass") {
+    IT.compassT = 8; showMsg("COMPASS MAGNET — LOST LETTERS COME HOME!", 1.2); isfx.compass();
+  } else if (id === "vortex") {
+    IT.projs.push({ kind: "vortex", owner: "player", x: S.x, y: S.y + 1, d: S.dist + 7,
+                    vx: S.vx * 0.5, vy: 10, vd: S.speed + 72, target: null, life: 1.15, t: 0, spin: 0 });
+    showMsg("WIND VORTEX THROWN AHEAD!", 1.1); isfx.vortex();
+  }
+  return true;
+}
+function vortexBlast(p) {
+  flashes.push({ x: p.x, y: p.y, d: p.d, r: 12, life: 0.4, max: 0.4, col: [0.75, 0.95, 0.85] });
+  isfx.vortex(); noiseHit(0.9, 0.3, { type: "bandpass", f0: 300, f1: 1800, q: 1.4, attack: 0.08 });
+  for (let i = 0; i < 70; i++) { const a = Math.random() * TAU, r = 4 + Math.random() * 20;
+    spawnP(p.x + Math.cos(a) * r, p.y + (Math.random() - 0.5) * 16, -p.d + Math.sin(a) * r,
+           -Math.sin(a) * 30, 6 + Math.random() * 10, Math.cos(a) * 18, 1.1, 2.7,
+           i % 3 ? [0.9, 0.96, 0.92, 0.85] : [0.98, 0.9, 0.78, 0.9]); }   // paper + wind
+  if (Math.abs(p.d - S.dist) < 90) S.shake = Math.max(S.shake, 0.4);
+  let hitAny = false;
+  for (const e of [...enemies])
+    if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y, e.d - p.d) < 38) {
+      hitAny = true; e.spinT = Math.max(e.spinT || 0, 2.2);
+      itemDamageEnemy(e, 4, e.x, e.y, e.d); }
+  if (Math.hypot(rival.x - p.x, rival.y - p.y, rival.dist - p.d) < 38) {
+    hitAny = true; rivalHit("WIND VORTEX", 2.6); }
+  if (boss && !S.bossDown) for (const part of boss.parts)
+    if (part.alive && Math.hypot(boss.x + part.dx - p.x, boss.y + part.dy - p.y,
+                                 boss.d + (part.dz || 0) - p.d) < 40) {
+      hitAny = true; damageBossPart(part, 6, p.x, p.y, p.d); }
+  if (hitAny) IT.hits++;
+}
+/* ---------------- rival AI item play ---------------- */
+function rivalUseItem() {
+  const id = IT.rivalHeld; if (!id) return;
+  IT.rivalHeld = null; IT.rivalUsed++;
+  const gap = rival.dist - S.dist;   // >0 rival ahead of player
+  if (id === "kite") {
+    IT.projs.push({ kind: "kite", owner: "rival", x: rival.x, y: rival.y - 1, d: rival.dist + 6,
+                    vx: 0, vy: 0, vd: rival.speed + 66, target: { kind: "player" }, life: 6, t: 0, spin: 0 });
+    showMsg("RIVAL COURIER LOOSED A PAPER KITE!", 1.5); isfx.kite(); isfx.warning();
+  } else if (id === "ink") {
+    IT.traps.push({ x: rival.x, y: rival.y, d: rival.dist - 16, owner: "rival", life: 28, ph: Math.random() * TAU });
+    showMsg("RIVAL COURIER SPILLED AN INK CLOUD!", 1.4); isfx.ink();
+  } else if (id === "tailwind") {
+    IT.rivalBoostT = 2.6; showMsg("RIVAL COURIER CATCHES A TAILWIND!", 1.4); isfx.tailwind();
+  }
+}
+function updateRivalItems(dt) {
+  const gap = rival.dist - S.dist;
+  /* steer (visually) toward the nearest wind-bell parcel row when empty-handed */
+  if (!IT.rivalHeld && IT.rivalSpinT <= 0) {
+    let best = null, bd = 1e9;
+    for (const b of IT.boxes) {
+      const rel = b.d - rival.dist;
+      if (!b.taken && rel > 8 && rel < 230 && Math.abs(b.x - rival.x) < bd) { bd = Math.abs(b.x - rival.x); best = b; }
+    }
+    if (best) {
+      IT.rivalAim += (clamp(best.x - rival.x, -26, 26) - IT.rivalAim) * Math.min(1, dt * 2.2);
+      rival.x += IT.rivalAim * Math.min(1, dt * 3);
+      rival.y += (best.y - rival.y) * Math.min(1, dt * 1.6);
+    }
+  } else IT.rivalAim *= Math.max(0, 1 - dt * 3);
+  /* pickup */
+  if (!IT.rivalHeld) for (const b of IT.boxes) {
+    if (b.taken || Math.abs(b.d - rival.dist) > 9) continue;
+    if (Math.hypot(rival.x - b.x, rival.y - b.y) < 12) {
+      b.taken = true; b.respawnT = 7;
+      // rival draws from the same rubber-band table (its own gap, inverted)
+      let id = rollItem(-gap);
+      if (!["kite", "ink", "tailwind"].includes(id))   // rival courier's playable trio
+        id = gap > 30 ? "ink" : (Math.random() < 0.55 ? "kite" : "tailwind");
+      IT.rivalHeld = id; IT.rivalHeldT = 0;
+      if (Math.abs(gap) < 460) { showMsg("RIVAL COURIER OPENED A PARCEL — " + ITEM_DEFS[id].name + "!", 1.5); isfx.pickup(); }
+      break;
+    }
+  }
+  /* decision: kite only from behind, ink only from ahead, tailwind to chase */
+  if (IT.rivalHeld) {
+    IT.rivalHeldT += dt;
+    const id = IT.rivalHeld;
+    const go = (id === "kite" && gap < -45 && gap > -430 && IT.rivalHeldT > 1.1) ||
+               (id === "ink" && gap > 35 && gap < 300 && IT.rivalHeldT > 0.9) ||
+               (id === "tailwind" && ((gap < -35 && IT.rivalHeldT > 1.0) || IT.rivalHeldT > 3.2));
+    if (go) rivalUseItem();
+    else if (IT.rivalHeldT > 9) IT.rivalHeld = null;   // fumbles it away
+  }
+  /* rival status effects (applied after the base rubber-band update) */
+  if (IT.rivalBoostT > 0) { IT.rivalBoostT -= dt; rival.dist += 36 * dt;
+    spawnP(rival.x, rival.y - 0.4, -rival.dist + 5, 0, 0, 26, 0.45, 2.6, [1.0, 0.6, 0.2, 0.9]); }
+  if (IT.rivalSlowT > 0) { IT.rivalSlowT -= dt; rival.dist -= 24 * dt;
+    if (Math.random() < 0.8) spawnP(rival.x, rival.y + 2, -rival.dist, 0, 4, 8, 1.1, 4.2, [0.3, 0.29, 0.33, 0.45]); }
+  if (IT.rivalSpinT > 0) { IT.rivalSpinT -= dt; IT.rivalSpin += dt * 11; rival.dist -= 30 * dt;
+    rival.y -= Math.sin(Math.min(1, IT.rivalSpinT) * Math.PI) * 7; }
+  else IT.rivalSpin = 0;
+}
+/* ---------------- per-frame item update ---------------- */
+function updateItems(dt) {
+  if (S.mode !== "fly") return;
+  spawnBoxRows();
+  /* player timers */
+  IT.boostT = Math.max(0, IT.boostT - dt);
+  IT.aegisT = Math.max(0, IT.aegisT - dt);
+  IT.compassT = Math.max(0, IT.compassT - dt);
+  if (IT.sunT > 0) {
+    IT.sunT -= dt; S.invuln = Math.max(S.invuln, 0.25);
+    IT.sunArpT -= dt;
+    if (IT.sunArpT <= 0) { IT.sunArpT = 0.42; isfx.sunArp(Math.floor(S.t * 2.4)); }
+    const c = [1.05, 0.82 + 0.14 * Math.sin(S.t * 9), 0.34];   // golden halo trail
+    for (let i = 0; i < 3; i++)
+      spawnP(S.x + (Math.random() - 0.5) * 7, S.y + (Math.random() - 0.5) * 5, -S.dist + 5,
+             -S.vx * 0.1, 0, 24, 0.65, 3.0, [c[0], c[1], c[2], 0.9]);
+    /* ram kills */
+    for (const e of [...enemies])
+      if (!e.dead && Math.abs(e.d - S.dist) < 11 && Math.hypot(e.x - S.x, e.y - S.y) < 12) {
+        itemDamageEnemy(e, 99, e.x, e.y, e.d); showMsg("SUN-BLESSED RAM — FEATHERS EVERYWHERE!", 1.1); }
+    if (Math.abs(rival.dist - S.dist) < 12 && Math.hypot(rival.x - S.x, rival.y - S.y) < 13 &&
+        IT.rivalSpinT <= 0) rivalHit("STAR RAM", 2.4);
+  }
+  if (IT.slipT > 0) { IT.slipT -= dt; IT.slipSpin += dt * 10.5; S.vx *= Math.max(0, 1 - dt * 1.6); }
+  else IT.slipSpin = 0;
+  if (IT.boostT > 0) for (let i = 0; i < 4; i++)
+    spawnP(S.x + (Math.random() - 0.5) * 2, S.y - 0.4, -S.dist + 6,
+           (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, 38, 0.5, 3.0,
+           i % 2 ? [1.0, 0.62, 0.18, 0.95] : [1.05, 0.85, 0.35, 0.95]);
+  /* roulette */
+  if (IT.rouletteT > 0) {
+    IT.rouletteT -= dt; IT.tickT -= dt;
+    if (IT.tickT <= 0) { IT.tickT = 0.075; IT.rouletteShow = ITEM_IDS[Math.floor(Math.random() * 8)]; isfx.tick(); }
+    if (IT.rouletteT <= 0) {
+      giveItem(IT.rouletteItem); isfx.rouletteDone();
+      showMsg((rival.dist - S.dist > 170 ? "THE CANYON FAVOURS THE TRAILING COURIER — " : "") +
+              ITEM_DEFS[IT.held].name + " — PRESS C / ITEM!", 1.6);
+      for (let i = 0; i < 26; i++) { const a = Math.random() * TAU;
+        spawnP(S.x + Math.cos(a) * 7, S.y + Math.sin(a) * 7, -S.dist,
+               Math.cos(a) * 11, Math.sin(a) * 11, 4, 0.7, 2.6, [1.05, 0.85, 0.35, 0.95]); }
+    }
+  }
+  if (IT.held) IT.heldT += dt;
+  /* demo autopilot fires items so ?demo=1 shows the system off */
+  if ((DEMO || SHOT) && IT.held && IT.heldT > 1.3) useItem();
+  /* wind-bell parcel pickup: one gift at a time; opening takes 0.8s */
+  for (const b of IT.boxes) {
+    if (b.taken) { b.respawnT -= dt; if (b.respawnT <= 0) b.taken = false; continue; }
+    if (IT.held || IT.rouletteT > 0) continue;
+    if (Math.abs(b.d - S.dist) < 10 && Math.hypot(S.x - b.x, S.y - b.y) < 12) {
+      b.taken = true; b.respawnT = 7; IT.boxesGot++;
+      IT.rouletteItem = rollItem(rival.dist - S.dist);
+      IT.rouletteT = 0.8; IT.tickT = 0; IT.rouletteShow = ITEM_IDS[0];
+      isfx.pickup();
+      for (let i = 0; i < 30; i++) { const a = Math.random() * TAU;   // red string unties, paper scraps fly
+        spawnP(b.x, b.y, -b.d, Math.cos(a) * 12, Math.sin(a) * 12 + 3, 4, 0.9, 2.7,
+               [[0.98, 0.93, 0.82, 0.95], [0.9, 0.25, 0.2, 0.95], [1.05, 0.82, 0.3, 0.95]][i % 3]); }
+    }
+  }
+  /* compass magnet: lost letters and coins drift home to the courier */
+  if (IT.compassT > 0) {
+    for (const c of coins) {
+      if (c.done) continue;
+      const dd = Math.hypot(c.x - S.x, c.y - S.y, c.d - S.dist);
+      if (dd < 92 && dd > 1) { const k = Math.min(1, dt * (3.2 + (92 - dd) * 0.06));
+        c.x += (S.x - c.x) * k; c.y += (S.y - c.y) * k; c.d += (S.dist - c.d) * k; }
+    }
+    if (Math.random() < 0.7) { const a = Math.random() * TAU;
+      spawnP(S.x + Math.cos(a) * 13, S.y + Math.sin(a) * 10, -S.dist - 4,
+             -Math.cos(a) * 18, -Math.sin(a) * 14, 2, 0.4, 2.2, [1.0, 0.55, 0.7, 0.85]); }
+  }
+  /* projectiles: paper kites (homing) + wind vortices (thrown AoE) */
+  for (const p of IT.projs) {
+    p.t += dt; p.life -= dt; p.spin += dt * 14;
+    if (p.kind === "vortex") {
+      p.vy -= 16 * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.d += p.vd * dt;
+      spawnP(p.x, p.y + 1.6, -p.d, 0, 3, 4, 0.35, 2.0, [1.0, 0.75, 0.3, 0.95]);
+      const nearFoe = enemies.some(e => !e.dead && Math.hypot(e.x - p.x, e.y - p.y, e.d - p.d) < 17) ||
+        Math.hypot(rival.x - p.x, rival.y - p.y, rival.dist - p.d) < 17;
+      if (p.life <= 0 || nearFoe || p.y < terrainH(p.x, p.d) + 2) { p.life = 0; vortexBlast(p); }
+      continue;
+    }
+    /* paper kite */
+    const tp = p.owner === "rival" ? { x: S.x, y: S.y, d: S.dist } : foePos(p.target);
+    if (tp && p.t > 0.18) {
+      const dx = tp.x - p.x, dy = tp.y - p.y, dd = tp.d - p.d;
+      const l = Math.hypot(dx, dy, dd) || 1, spd = p.owner === "rival" ? 168 : 216;
+      const k = Math.min(1, dt * 3.6);
+      p.vx += (dx / l * spd - p.vx) * k; p.vy += (dy / l * spd - p.vy) * k; p.vd += (dd / l * spd - p.vd) * k;
+      if (l < 10.5) {
+        p.life = 0; paperBurst(p.x, p.y, p.d);
+        if (p.owner === "rival") {
+          if (S.rollT > 0) { S.score += 100; showMsg("KITE SHAKEN OFF! +100", 1.3); }
+          else if (itemTryBlockDamage(10)) { /* aegis/sun turned it aside */ }
+          else { IT.slipT = Math.max(IT.slipT, 1.25); damagePlayer(10, "PAPER KITE TANGLED YOUR PROP! -10"); }
+        } else if (p.target && p.target.kind === "enemy" && !p.target.e.dead) {
+          IT.hits++; itemDamageEnemy(p.target.e, 6, p.x, p.y, p.d);
+        } else if (p.target && p.target.kind === "rival") rivalHit("PAPER KITE", 2.3);
+        else if (p.target && p.target.kind === "boss") { IT.hits++; damageBossPart(p.target.part, 8, p.x, p.y, p.d); }
+        continue;
+      }
+    }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.d += p.vd * dt;
+    spawnP(p.x, p.y, -p.d + 2, 0, 0, p.owner === "rival" ? -8 : 8, 0.4, 2.4, [0.98, 0.9, 0.78, 0.85]);
+    if (p.owner === "player" && !p.target)   // unguided kite still connects
+      for (const e of enemies)
+        if (!e.dead && Math.abs(e.d - p.d) < 9 && Math.hypot(e.x - p.x, e.y - p.y) < 9) {
+          p.life = 0; IT.hits++; paperBurst(p.x, p.y, p.d);
+          itemDamageEnemy(e, 6, p.x, p.y, p.d); break; }
+  }
+  IT.projs = IT.projs.filter(p => p.life > 0);
+  /* ink-cloud traps */
+  for (const tr of IT.traps) {
+    tr.life -= dt;
+    if (tr.owner === "player") {
+      if (Math.abs(rival.dist - tr.d) < 10 && Math.hypot(rival.x - tr.x, rival.y - tr.y) < 13 &&
+          IT.rivalSpinT <= 0) { tr.life = 0; rivalHit("INK CLOUD", 2.5); continue; }
+      for (const e of enemies)
+        if (!e.dead && Math.abs(e.d - tr.d) < 9 && Math.hypot(e.x - tr.x, e.y - tr.y) < 11 &&
+            !(e.spinT > 0)) {
+          tr.life = 0; e.spinT = 2.4; IT.hits++; isfx.slip();
+          showMsg("INK-CLOUDED — IT CANNOT SEE! +150", 1.3); S.score += 150;
+          itemDamageEnemy(e, 3, e.x, e.y, e.d); break; }
+    } else if (Math.abs(S.dist - tr.d) < 10 && Math.hypot(S.x - tr.x, S.y - tr.y) < 13) {
+      tr.life = 0;
+      if (S.rollT > 0) { S.score += 100; showMsg("INK CLOUD SHAKEN OFF! +100", 1.2); }
+      else if (itemTryBlockDamage(0)) { /* aegis/sun */ }
+      else { IT.slipT = Math.max(IT.slipT, 1.6); S.combo = 1; S.shake = Math.max(S.shake, 0.6);
+             showMsg("INK CLOUD! BLINDED AND SLOW!", 1.5); isfx.slip(); }
+    }
+  }
+  IT.traps = IT.traps.filter(tr => tr.life > 0 && tr.d > S.dist - 260);
+  /* enemy gift-status: inked spin / thunder-struck slow with smoke */
+  for (const e of enemies) {
+    if (e.spinT > 0) { e.spinT -= dt; e.bank += dt * 10; e.d -= 24 * dt; e.fireT += dt; }
+    if (e.slowT > 0) { e.slowT -= dt; e.d -= 17 * dt; e.fireT += dt * 0.7;
+      if (Math.random() < 0.75) spawnP(e.x, e.y + 2, -e.d, 0, 4, 8, 1.0, 4.0, [0.3, 0.29, 0.33, 0.45]); }
+  }
+  updateRivalItems(dt);
+  /* incoming warning beeps */
+  IT.warnT -= dt;
+  const danger = itemDanger();
+  if (danger && IT.warnT <= 0) { IT.warnT = 0.55; isfx.warning(); }
+}
+function itemDanger() {
+  for (const p of IT.projs)
+    if (p.owner === "rival" && p.kind === "kite") {
+      const dd = Math.hypot(p.x - S.x, p.y - S.y, p.d - S.dist);
+      if (dd < 190) return { label: "PAPER KITE INCOMING — ROLL (Q/E) OR AEGIS!", dd };
+    }
+  for (const tr of IT.traps)
+    if (tr.owner === "rival" && tr.d > S.dist && tr.d - S.dist < 110 &&
+        Math.hypot(tr.x - S.x, tr.y - S.y) < 26)
+      return { label: "INK CLOUD AHEAD — STEER CLEAR!", dd: tr.d - S.dist };
+  return null;
+}
+/* ---------------- item meshes (Geo, same style as the rest) ---------------- */
+function prismGeo(pts, depth, col) {   // flat extruded polygon in XY, thickness z
+  const g = new Geo(), z0 = -depth / 2, z1 = depth / 2;
+  for (let i = 1; i < pts.length - 1; i++) {
+    g.tri([pts[0][0], pts[0][1], z1], [pts[i][0], pts[i][1], z1], [pts[i + 1][0], pts[i + 1][1], z1], col);
+    g.tri([pts[0][0], pts[0][1], z0], [pts[i + 1][0], pts[i + 1][1], z0], [pts[i][0], pts[i][1], z0],
+          [col[0] * 0.8, col[1] * 0.8, col[2] * 0.8]);
+  }
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length];
+    g.quad([a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z1], [a[0], a[1], z1],
+           [col[0] * 0.88, col[1] * 0.88, col[2] * 0.88]);
+  }
+  return g.build();
+}
+const parcelMesh = (() => {          // 风铃匣: cream parcel, red string, brass wind-bell, paper tag
+  const g = new Geo();
+  g.box(0, 0, 0, 5.8, 4.6, 5.8, [0.94, 0.86, 0.70]);
+  g.box(0, 2.36, 0, 6.0, 0.35, 6.0, [0.88, 0.76, 0.56]);            // lid
+  g.box(0, 0, 0, 6.05, 4.85, 0.85, [0.82, 0.20, 0.17]);             // red string, one way
+  g.box(0, 0, 0, 0.85, 4.85, 6.05, [0.82, 0.20, 0.17]);             // red string, other way
+  g.box(0, 2.62, 0, 1.5, 0.5, 1.5, [0.82, 0.20, 0.17]);             // knot
+  g.cone(0, 2.85, 0, 1.05, 1.5, 10, [1.05, 0.78, 0.30]);            // brass wind-bell
+  g.sphere(0, 2.72, 0, 0.34, 0.34, 0.34, [0.55, 0.36, 0.16], 6);   // bell clapper
+  g.box(2.15, -0.9, 3.02, 1.7, 2.5, 0.16, [0.98, 0.95, 0.88], 0.28); // paper tag
+  g.box(2.15, -0.35, 3.12, 1.15, 0.32, 0.1, [0.82, 0.20, 0.17], 0.28); // tag stamp stripe
+  return g.build();
+})();
+const kiteMesh = (() => {            // 纸鸢: diamond paper kite + ribbon tail
+  const g = new Geo();
+  const pts = [[0, 3.4], [2.3, 0.4], [0, -3.2], [-2.3, 0.4]];
+  for (let i = 1; i < 3; i++) {
+    g.tri([pts[0][0], pts[0][1], 0.14], [pts[i][0], pts[i][1], 0.14], [pts[i + 1][0], pts[i + 1][1], 0.14],
+          i === 1 ? [0.96, 0.55, 0.30] : [0.98, 0.90, 0.76]);
+    g.tri([pts[0][0], pts[0][1], -0.14], [pts[i + 1][0], pts[i + 1][1], -0.14], [pts[i][0], pts[i][1], -0.14],
+          [0.92, 0.82, 0.66]);
+  }
+  g.box(0, 0.1, 0, 0.3, 6.4, 0.3, [0.55, 0.40, 0.24]);              // bamboo spine
+  g.box(0, 0.4, 0, 4.4, 0.28, 0.28, [0.55, 0.40, 0.24]);
+  for (let i = 0; i < 4; i++)
+    g.box(Math.sin(i * 1.4) * 0.8, -3.9 - i * 1.05, -0.2 - i * 0.35, 1.15, 0.55, 0.14,
+          i % 2 ? [0.82, 0.20, 0.17] : [1.05, 0.78, 0.30], i * 0.5); // ribbon tail bows
+  return g.build();
+})();
+const inkMesh = (() => {             // 墨云团: cluster of ink-dark cloud puffs
+  const g = new Geo();
+  const puffs = [[0, 0, 0, 3.1], [-2.6, -0.7, 0.6, 2.2], [2.6, -0.6, -0.4, 2.3],
+                 [-1.2, 1.5, -0.8, 2.0], [1.4, 1.4, 0.7, 1.9], [0, -1.6, 1.2, 2.1]];
+  puffs.forEach(([x, y, z, r], i) =>
+    g.sphere(x, y, z, r, r * 0.78, r, i % 2 ? [0.16, 0.18, 0.30] : [0.22, 0.24, 0.40], 10));
+  return g.build();
+})();
+const wingsMesh = (() => {           // 顺风羽翼: paired feather wings
+  const g = new Geo();
+  for (const sgn of [1, -1]) for (let i = 0; i < 4; i++) {
+    const len = 4.6 - i * 0.75;
+    g.box(sgn * (1.1 + len / 2), 1.5 - i * 0.95, -i * 0.35, len, 0.62, 1.15 - i * 0.14,
+          i % 2 ? [0.86, 0.96, 0.90] : [0.62, 0.90, 0.74], sgn * (0.32 + i * 0.13));
+  }
+  g.sphere(0, 0.4, 0, 1.05, 1.5, 1.05, [1.05, 0.78, 0.30], 8);
+  return g.build();
+})();
+const sunMesh = (() => {             // 日冕: golden disc with rays
+  const g = new Geo();
+  g.sphere(0, 0, 0, 2.15, 2.15, 0.85, [1.08, 0.82, 0.28], 14);
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * TAU;
+    g.box(Math.cos(a) * 3.15, Math.sin(a) * 3.15, 0, 1.7, 0.55, 0.5,
+          [1.05, 0.70, 0.22], -a);
+  }
+  return g.build();
+})();
+const thunderMesh = (() => {         // 雷云: storm cloud + bolt
+  const g = new Geo();
+  const puffs = [[0, 1.6, 0, 2.7], [-2.3, 1.0, 0.4, 2.0], [2.3, 1.1, -0.3, 2.1], [0.4, 2.6, 0.6, 1.9]];
+  puffs.forEach(([x, y, z, r], i) =>
+    g.sphere(x, y, z, r, r * 0.72, r, i % 2 ? [0.30, 0.32, 0.48] : [0.38, 0.40, 0.58], 10));
+  return g.build();
+})();
+const boltMesh = prismGeo([[0.7, 2.6], [-1.1, -0.4], [-0.1, -0.4], [-0.7, -3.2], [1.4, 0.3], [0.25, 0.3]],
+                          0.9, [1.08, 0.9, 0.3]);
+const shieldMesh = (() => { const g = new Geo();   // 晴空护罩 bubble
+  g.sphere(0, 0, 0, 1, 1, 1, [0.55, 0.85, 0.95], 14); return g.build(); })();
+const aegisRingMesh = (() => { const g = new Geo();
+  g.torus(9.2, 0.34, 26, 6, [0.62, 0.9, 0.98], 0, 0, 0);
+  g.torus(7.6, 0.22, 22, 5, [0.9, 0.98, 1.0], 0, 0, 1.6);
+  return g.build(); })();
+const compassMesh = (() => {         // 罗盘磁石: brass ring + needle rose
+  const g = new Geo();
+  g.torus(2.7, 0.42, 18, 6, [0.85, 0.62, 0.28], 0, 0, 0);
+  g.box(0, 0.9, 0, 0.55, 3.4, 0.4, [0.85, 0.22, 0.18]);
+  g.box(0, -1.15, 0, 0.55, 1.9, 0.4, [0.94, 0.92, 0.88]);
+  g.sphere(0, 0, 0.25, 0.55, 0.55, 0.4, [1.05, 0.78, 0.30], 8);
+  return g.build();
+})();
+const vortexMesh = (() => {          // 气流漩涡: stacked wind rings
+  const g = new Geo();
+  const rings = [[3.0, 2.2], [2.45, 0.9], [1.85, -0.4], [1.2, -1.7], [0.6, -2.8]];
+  rings.forEach(([r, y], i) =>
+    g.torus(r, 0.34, 16, 5, i % 2 ? [0.78, 0.95, 0.86] : [0.94, 0.98, 0.94], 0, y, 0));
+  return g.build();
+})();
+const ITEM_MESH = { kite: kiteMesh, ink: inkMesh, tailwind: wingsMesh,
+                    sun: sunMesh, thunder: thunderMesh, aegis: shieldMesh,
+                    compass: compassMesh, vortex: vortexMesh };
+/* ---------------- 3D draw (called from render, pushes into glows) ---------------- */
+function drawItems3D(glows) {
+  for (const b of IT.boxes) {
+    if (b.taken || b.d < S.dist - 40 || b.d > S.dist + 980) continue;
+    const bob = Math.sin(perfT * 2.6 + b.ph) * 1.5;
+    const pulse = 1.35 * (1 + 0.07 * Math.sin(perfT * 4.2 + b.ph));
+    drawMesh(parcelMesh, mMul(mTrans(b.x, b.y + bob, -b.d),
+             mMul(mRotY(perfT * 1.9 + b.ph), mMul(mRotX(Math.sin(perfT * 1.7 + b.ph) * 0.22),
+                  mScale(pulse, pulse, pulse)))), { emissive: 0.72 });
+    glows.push({ x: b.x, y: b.y + bob, z: -b.d, w: 12, h: 12, r: 1.0, g: 0.8, b: 0.45, a: 0.42 });
+    glows.push({ x: b.x, y: b.y + bob - 6, z: -b.d, w: 3.2, h: 11, r: 1.0, g: 0.72, b: 0.2, a: 0.22 });
+  }
+  for (const tr of IT.traps) {
+    const bob = Math.sin(perfT * 3 + tr.ph) * 0.9;
+    const inkPulse = 1 + 0.08 * Math.sin(perfT * 3.2 + tr.ph);
+    drawMesh(inkMesh, mMul(mTrans(tr.x, tr.y + bob, -tr.d),
+             mMul(mRotY(perfT * 0.9 + tr.ph), mScale(inkPulse, inkPulse, inkPulse))),
+             { emissive: 0.34, alpha: 0.92 });
+    glows.push({ x: tr.x, y: tr.y + bob, z: -tr.d, w: 11, h: 9, r: 0.35, g: 0.4, b: 0.65,
+                 a: tr.owner === "rival" ? 0.5 + 0.28 * Math.sin(perfT * 8) : 0.34 });
+  }
+  for (const p of IT.projs) {
+    if (p.kind === "kite")
+      drawMesh(kiteMesh, mMul(mTrans(p.x, p.y, -p.d),
+               mMul(mRotY(Math.atan2(p.vx, -p.vd) + Math.PI),
+                    mMul(mRotZ(Math.sin(p.spin) * 0.55), mScale(1.4, 1.4, 1.4)))),
+               { emissive: 0.62 });
+    else
+      drawMesh(vortexMesh, mMul(mTrans(p.x, p.y, -p.d),
+               mMul(mRotX(Math.PI / 2.4), mRotY(p.spin))), { emissive: 0.55 });
+    glows.push({ x: p.x, y: p.y, z: -p.d, w: 8.5, h: 8.5,
+                 r: 1.0, g: p.kind === "kite" ? 0.62 : 0.9, b: p.kind === "kite" ? 0.35 : 0.75, a: 0.7 });
+  }
+  /* held gift orbits the courier plane — the ritual tell */
+  const showHeld = IT.rouletteT > 0 ? IT.rouletteShow : IT.held;
+  if (showHeld && S.mode === "fly") {
+    const a = perfT * (IT.rouletteT > 0 ? 9 : 2.6);
+    const ox = Math.cos(a) * 10.5, oy = 3.4 + Math.sin(perfT * 3.4) * 1.1;
+    const hs = showHeld === "aegis" ? 2.6 : 0.72;
+    drawMesh(ITEM_MESH[showHeld], mMul(mTrans(S.x + ox, S.y + oy, -S.dist - 2),
+             mMul(mRotY(perfT * 3.2), mScale(hs, hs, hs))),
+             { emissive: 0.85, alpha: showHeld === "aegis" ? 0.45 : 1 });
+    if (showHeld === "thunder")
+      drawMesh(boltMesh, mTrans(S.x + ox, S.y + oy - 3.4, -S.dist - 2), { emissive: 0.95 });
+    glows.push({ x: S.x + ox, y: S.y + oy, z: -S.dist - 2, w: 10, h: 10,
+                 r: 1.0, g: 0.85, b: 0.4, a: 0.55 });
+  }
+  /* rival courier's held gift hovers over his plane: read it and react */
+  if (IT.rivalHeld && Math.abs(rival.dist - S.dist) < 700) {
+    drawMesh(ITEM_MESH[IT.rivalHeld], mMul(mTrans(rival.x, rival.y + 7.5, -rival.dist),
+             mMul(mRotY(perfT * 3.6), mScale(0.9, 0.9, 0.9))), { emissive: 0.9 });
+    glows.push({ x: rival.x, y: rival.y + 7.5, z: -rival.dist, w: 11, h: 11,
+                 r: 1.0, g: 0.5, b: 0.35, a: 0.5 + 0.25 * Math.sin(perfT * 7) });
+  }
+  if (IT.aegisT > 0 && S.mode === "fly") {
+    /* wind ring + faint bubble, kept small so the chase cam stays outside it */
+    const sc = 8.2 + Math.sin(perfT * 5) * 0.4;
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    drawMesh(shieldMesh, mMul(mTrans(S.x, S.y, -S.dist - 1), mScale(sc, sc * 0.8, sc * 1.05)),
+             { alpha: 0.10, glass: 1.2, emissive: 0.25, noShadow: true });
+    gl.depthMask(true); gl.disable(gl.BLEND);
+    drawMesh(aegisRingMesh, mMul(mTrans(S.x, S.y, -S.dist - 1),
+             mMul(mRotZ(S.bank), mRotY(Math.sin(perfT * 2.2) * 0.35))), { emissive: 0.8 });
+    glows.push({ x: S.x, y: S.y, z: -S.dist, w: 18, h: 14, r: 0.45, g: 0.8, b: 1.0, a: 0.26 });
+  }
+  if (IT.sunT > 0 && S.mode === "fly")   // 日冕金色光环
+    glows.push({ x: S.x, y: S.y, z: -S.dist, w: 25, h: 19, r: 1.05, g: 0.82, b: 0.34,
+                 a: 0.46 + 0.14 * Math.sin(perfT * 7) });
+  if (IT.compassT > 0 && S.mode === "fly")
+    glows.push({ x: S.x, y: S.y, z: -S.dist - 4, w: 26, h: 20, r: 1.0, g: 0.72, b: 0.4,
+                 a: 0.28 + 0.14 * Math.sin(perfT * 6) });
+}
+/* ---------------- HUD slot: envelope + postmark (vector icons, no emoji) ---------------- */
+function drawItemIcon(g, id, cx, cy, s) {
+  g.save(); g.translate(cx, cy); g.scale(s / 24, s / 24); g.lineJoin = "round";
+  if (!id) {   // sealed parcel: envelope + red string + postmark ring
+    g.fillStyle = "#f3e7cf"; g.beginPath(); g.roundRect(-17, -12, 34, 24, 3); g.fill();
+    g.strokeStyle = "#c9a86a"; g.lineWidth = 2; g.stroke();
+    g.beginPath(); g.moveTo(-17, -12); g.lineTo(0, 2); g.lineTo(17, -12); g.stroke();
+    g.strokeStyle = "#d1342c"; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(0, -12); g.lineTo(0, 12); g.stroke();
+    g.strokeStyle = "rgba(90,110,160,.75)"; g.lineWidth = 1.8;
+    g.beginPath(); g.arc(10.5, -6.5, 5.5, 0, TAU); g.stroke();
+    g.restore(); return;
+  }
+  if (id === "kite") {
+    g.fillStyle = "#f47a45"; g.beginPath();
+    g.moveTo(0, -19); g.lineTo(13, -3); g.lineTo(0, 12); g.lineTo(-13, -3); g.closePath(); g.fill();
+    g.fillStyle = "#f8ead0"; g.beginPath();
+    g.moveTo(0, -19); g.lineTo(13, -3); g.lineTo(0, -3); g.closePath(); g.fill();
+    g.strokeStyle = "#8a6238"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(0, -19); g.lineTo(0, 12); g.moveTo(-13, -3); g.lineTo(13, -3); g.stroke();
+    g.strokeStyle = "#d1342c"; g.lineWidth = 2.4; g.lineCap = "round";
+    g.beginPath(); g.moveTo(0, 12); g.quadraticCurveTo(6, 16, 1, 20); g.stroke();
+    g.fillStyle = "#ffd75e";
+    for (const [x, y] of [[3.4, 15.4], [1.2, 19.6]]) { g.beginPath(); g.arc(x, y, 2.2, 0, TAU); g.fill(); }
+  } else if (id === "ink") {
+    g.fillStyle = "#33395c";
+    for (const [x, y, r] of [[0, 1, 12], [-10, 5, 8.5], [10, 5, 8.5], [-4, -6, 8], [5, -6, 7.5]]) {
+      g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+    g.fillStyle = "rgba(160,180,230,.5)";
+    g.beginPath(); g.ellipse(-5, -6, 6, 3.4, -0.5, 0, TAU); g.fill();
+    g.fillStyle = "#232842";
+    for (const [x, y, r] of [[-7, 15, 2.4], [3, 17, 2], [10, 14, 1.7]]) {
+      g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+  } else if (id === "tailwind") {
+    for (const sgn of [1, -1]) for (let i = 0; i < 3; i++) {
+      g.fillStyle = i % 2 ? "#bfe8d2" : "#6fc79a";
+      g.beginPath();
+      g.moveTo(sgn * 2, -8 + i * 7);
+      g.quadraticCurveTo(sgn * (14 - i * 2), -14 + i * 7, sgn * (19 - i * 3), -6 + i * 7);
+      g.quadraticCurveTo(sgn * 10, -3 + i * 7, sgn * 2, -2 + i * 7);
+      g.closePath(); g.fill();
+    }
+    g.fillStyle = "#e8a91c"; g.beginPath(); g.ellipse(0, 2, 3.6, 7, 0, 0, TAU); g.fill();
+  } else if (id === "sun") {
+    g.strokeStyle = "#e89b1c"; g.lineWidth = 3.4; g.lineCap = "round";
+    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU;
+      g.beginPath(); g.moveTo(Math.cos(a) * 12.5, Math.sin(a) * 12.5);
+      g.lineTo(Math.cos(a) * 18.5, Math.sin(a) * 18.5); g.stroke(); }
+    const grad = g.createRadialGradient(-3, -4, 2, 0, 0, 12);
+    grad.addColorStop(0, "#fff3b0"); grad.addColorStop(1, "#f5b81e");
+    g.fillStyle = grad; g.beginPath(); g.arc(0, 0, 11.5, 0, TAU); g.fill();
+  } else if (id === "thunder") {
+    g.fillStyle = "#565e85";
+    for (const [x, y, r] of [[0, -7, 10.5], [-9, -3, 7.5], [9, -3, 7.5]]) {
+      g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+    g.fillStyle = "#ffe95e"; g.strokeStyle = "#e89b1c"; g.lineWidth = 1.8;
+    g.beginPath();
+    for (const [x, y] of [[4, -2], [-6, 10], [0, 10], [-3, 20], [8, 6], [2, 6]]) g.lineTo(x, y);
+    g.closePath(); g.fill(); g.stroke();
+  } else if (id === "aegis") {
+    const grad = g.createRadialGradient(-6, -7, 2, 0, 0, 19);
+    grad.addColorStop(0, "rgba(225,248,255,.95)"); grad.addColorStop(0.55, "rgba(130,215,240,.45)");
+    grad.addColorStop(1, "rgba(70,160,220,.75)");
+    g.fillStyle = grad; g.beginPath(); g.arc(0, 0, 18, 0, TAU); g.fill();
+    g.strokeStyle = "rgba(200,240,255,.95)"; g.lineWidth = 2.4; g.stroke();
+    g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 2.6; g.lineCap = "round";
+    g.beginPath(); g.arc(0, 1, 10.5, Math.PI * 0.15, Math.PI * 1.25); g.stroke();  // wind swirl
+    g.beginPath(); g.arc(1, 2, 5.5, Math.PI * 1.1, Math.PI * 2.2); g.stroke();
+  } else if (id === "compass") {
+    g.strokeStyle = "#b8862e"; g.lineWidth = 3.4;
+    g.beginPath(); g.arc(0, 0, 16.5, 0, TAU); g.stroke();
+    g.fillStyle = "#f7efdb"; g.beginPath(); g.arc(0, 0, 14.5, 0, TAU); g.fill();
+    g.fillStyle = "#d1342c"; g.beginPath();
+    g.moveTo(0, -13); g.lineTo(3.6, 0); g.lineTo(-3.6, 0); g.closePath(); g.fill();
+    g.fillStyle = "#8a94ad"; g.beginPath();
+    g.moveTo(0, 13); g.lineTo(3.6, 0); g.lineTo(-3.6, 0); g.closePath(); g.fill();
+    g.fillStyle = "#e8a91c"; g.beginPath(); g.arc(0, 0, 3, 0, TAU); g.fill();
+  } else if (id === "vortex") {
+    g.strokeStyle = "#5fae8a"; g.lineCap = "round";
+    const rows = [[-13, 15, 4.6], [-4, 12, 4.2], [5, 8.5, 3.8], [13, 4.5, 3.4]];
+    for (const [y, w, lw] of rows) {
+      g.lineWidth = lw; g.beginPath();
+      g.ellipse(0, y, w, w * 0.34, 0, Math.PI * 0.05, Math.PI * 1.55); g.stroke();
+    }
+  }
+  g.restore();
+}
+let itemHudKey = "";
+function itemHud() {
+  const slot = document.getElementById("itemSlot");
+  if (!slot) return;
+  const flying = S.mode === "fly";
+  slot.style.display = flying ? "block" : "none";
+  const btn = document.getElementById("btnItem");
+  if (btn) btn.classList.toggle("ready", !!IT.held);
+  const warn = document.getElementById("itemWarn");
+  const danger = flying ? itemDanger() : null;
+  if (warn) {
+    warn.style.display = danger ? "block" : "none";
+    if (danger) warn.textContent = "▼ " + danger.label;
+  }
+  if (!flying) return;
+  const show = IT.rouletteT > 0 ? IT.rouletteShow : IT.held;
+  const active = IT.sunT > 0 ? "SUN BLESSING " + IT.sunT.toFixed(0) + "s"
+    : IT.aegisT > 0 ? "SKY AEGIS ON"
+    : IT.compassT > 0 ? "COMPASS " + IT.compassT.toFixed(0) + "s"
+    : IT.boostT > 0 ? "TAILWIND!" : "";
+  const key = show + "|" + (IT.rouletteT > 0) + "|" + active;
+  if (key === itemHudKey && IT.rouletteT <= 0) return;
+  itemHudKey = key;
+  const cv = document.getElementById("itemIcon"), g = cv.getContext("2d");
+  g.clearRect(0, 0, cv.width, cv.height);
+  drawItemIcon(g, show, cv.width / 2, cv.height / 2, 30);
+  slot.classList.toggle("ready", !!IT.held);
+  slot.classList.toggle("rolling", IT.rouletteT > 0);
+  document.getElementById("itemName").textContent =
+    IT.rouletteT > 0 ? "UNTYING THE STRING…" : IT.held ? ITEM_DEFS[IT.held].name : "FIND A PARCEL";
+  document.getElementById("itemKey").textContent =
+    active || (IT.held ? "PRESS C / ITEM" : "C = USE GIFT");
+}
+function itemStatsHtml() {   // 邮路战报 mail-route report
+  return "<br><b>MAIL-ROUTE REPORT</b> — delivered " + S.delivered +
+    " · race POS " + S.pos + "/2 · gifts used " + IT.used + " · hits " + IT.hits +
+    "<br>parcels opened " + IT.boxesGot + " · gift kills " + IT.kills +
+    " · aegis saves " + IT.blocked + " · rival courier gifts " + IT.rivalUsed;
+}
+/* ?shot=5 preset: mail-route poster (wind-bell parcels + kite + ink + slot) */
+function stageItemShot() {
+  initAudio = () => {};
+  startGame(1);
+  for (let i = 0; i < 60 * 7; i++) update(1 / 60);
+  enemies = []; bullets = []; ebullets = []; missiles = []; emsls = []; wrecks = []; flashes = [];
+  boss = null; S.bossSpawned = false; S.bossDown = false; S.objDone = false;
+  S.hull = S.maxHull; S.dmgFlash = 0; S.cargo = 1; S.missiles = 5;
+  IT.aegisT = IT.sunT = IT.compassT = IT.boostT = 0;
+  const D = S.dist;
+  IT.boxes = []; IT.projs = []; IT.traps = [];
+  for (const off of [-30, -15, 0, 15, 30])
+    IT.boxes.push({ d: D + 92, x: S.x + off, y: S.y + 3 + Math.abs(off) * 0.14,
+                    taken: off === 0, respawnT: 7, ph: off });
+  for (const off of [-15, 0, 15])
+    IT.boxes.push({ d: D + 178, x: S.x + off + 6, y: S.y + 8, taken: false, respawnT: 0, ph: off * 2 });
+  IT.nextRow = D + 820;
+  rival.dist = D + 72; rival.x = S.x + 21; rival.y = S.y + 8; rival.bank = -0.3; S.pos = 2;
+  IT.rivalHeld = "ink"; IT.rivalHeldT = 0;
+  IT.traps.push({ x: S.x - 13, y: S.y - 2, d: D + 52, owner: "player", life: 28, ph: 1 });
+  IT.projs.push({ kind: "kite", owner: "player", x: S.x + 9, y: S.y + 3, d: D + 40,
+                  vx: 8, vy: 2, vd: 190, target: { kind: "rival" }, life: 6, t: 0.5, spin: 2 });
+  for (let i = 0; i < 22; i++)
+    spawnP(S.x + 9 - i * 0.35, S.y + 3 - i * 0.08, -(D + 40) + i * 2.0, 0, 0, 6, 2.6, 2.8,
+           [1.0, 0.5, 0.32, 0.8]);
+  giveItem("sun"); IT.used = 4; IT.hits = 3; IT.kills = 2; IT.boxesGot = 5;
+  S.bank = -0.3; S.pitch = 0.06;
+  Object.assign(S, { score: 7240, kills: 4, coinsRun: 26, combo: 8, rings: 10, t: 104, nitro: 64 });
+  SAVE.coins = 468;
+  mission = { type: "items", label: "USE 2 PARCEL GIFTS (C)", need: 2, time: 34, reward: 500, base: 3, prog: 1 };
+  showMsg("PAPER KITE AWAY — IT KNOWS THE WAY!", 5); S.msgT = 5;
+  camLag.x = S.x; camLag.y = S.y; camLag.bank = S.bank;
+  document.getElementById("title").style.display = "none";
+}
+// === /ITEMS v7 ===
+
+
 /* ---------- missions ---------- */
-const MISSION_TYPES = ["kills", "race", "rings", "coins", "drop", "near", "kills", "gate", "combo", "low", "rings", "race"];
+const MISSION_TYPES = ["kills", "race", "rings", "coins", "items", "drop", "near", "kills", "gate", "combo", "low", "rings", "race"]; // ITEMS v7
 function newMission() {
   const type = MISSION_TYPES[missionSeq % MISSION_TYPES.length]; missionSeq++;
   const lv = S.level;
@@ -2840,6 +3651,7 @@ function newMission() {
     kills: { label: "SPLASH " + (2 + Math.min(3, campLevel)) + " HOSTILES", need: 2 + Math.min(3, campLevel), time: 55, reward: 600, base: S.kills },
     coins: { label: "GRAB " + (8 + campLevel * 2) + " COINS", need: 8 + campLevel * 2, time: 48, reward: 450, base: S.coinsRun },
     race:  { label: "OVERTAKE THE RIVAL!", need: 1, time: 40, reward: 500, base: S.overtakeCount },
+    items: { label: "USE 2 PARCEL GIFTS — GRAB WIND-BELL PARCELS (C)", need: 2, time: 55, reward: 500, base: IT.used }, // ITEMS v7
     rings: { label: "◎ THREAD " + (3 + Math.min(3, lv)) + " RINGS", need: 3 + Math.min(3, lv), time: 42, reward: 450, base: S.rings },
     drop:  { label: "DROP CARGO ON TARGET (B)", need: 1, time: 55, reward: 550, base: S.dropCount },
     near:  { label: "" + (2 + Math.min(2, lv)) + " NEAR MISSES", need: 2 + Math.min(2, lv), time: 48, reward: 500, base: S.nearCount },
@@ -2858,6 +3670,7 @@ function missionProg() {
     case "kills": return S.kills - mission.base;
     case "coins": return S.coinsRun - mission.base;
     case "race": return S.overtakeCount - mission.base;
+    case "items": return IT.used - mission.base;   // ITEMS v7
     case "rings": return S.rings - mission.base;
     case "drop": return S.dropCount - mission.base;
     case "near": return S.nearCount - mission.base;
@@ -2914,6 +3727,7 @@ addEventListener("keydown", e => {
     if (e.code === "ArrowRight" || e.code === "KeyD") { if (now - lastTapR < 320) doRoll(1); lastTapR = now; }
     if ((e.code === "KeyB" || e.code === "KeyV") && S.mode === "fly") doDrop();
     if (e.code === "KeyQ") doRoll(-1);
+    if (e.code === "KeyC" && S.mode === "fly") useItem();   // ITEMS v7 (Shift = nitro)
     if (e.code === "KeyE") doRoll(1);
   }
   keys[e.code] = true;
@@ -2926,6 +3740,7 @@ const bindBtn = (id, down, up) => { const el = document.getElementById(id);
 bindBtn("btnBoost", () => touchBoost = true, () => touchBoost = false);
 bindBtn("btnDrop", () => doDrop());
 bindBtn("btnRoll", () => doRoll(S.bank >= 0 ? 1 : -1));
+bindBtn("btnItem", () => useItem());   // ITEMS v7
 bindBtn("btnFire", () => touchFire = true, () => touchFire = false);
 bindBtn("btnMsl", () => touchLock = true, () => { touchLock = false; fireMissile(); });
 addEventListener("keyup", e => {
@@ -2981,6 +3796,7 @@ function startGame(levelIdx) {
   lastRunwaySeg = -1; spawnR = rng(20261220 + campLevel * 131);
   Object.assign(rival, { dist: 130, x: centerX(130) + 14, y: 46, bank: 0, speed: 66, phase: 0 });
   mission = null; missionGap = 0.7; missionSeq = 0;
+  resetItems();   // ITEMS v7
   spawnAhead();
   camLag.x = S.x; camLag.y = S.y; camLag.bank = 0;
   document.getElementById("title").style.display = "none";
@@ -2995,6 +3811,7 @@ function statsHtml() {
     "<br>◎ Rings " + S.rings + " · Best combo ×" + S.bestCombo + " · Gun accuracy " + gunAcc + "%" +
     "<br>Delivered " + S.delivered + " · Bullseyes " + S.bullCount +
     (acc !== null ? " · Drop accuracy " + acc + "%" : "") +
+    itemStatsHtml() +   // ITEMS v7 mail-route report
     "<br>Distance " + (Math.max(0, S.dist) / 1000).toFixed(1) + " km · Hull " + Math.max(0, Math.round(S.hull)) +
     " · <span id='best'>Best " + S.best + "</span> · " + SAVE.coins;
 }
@@ -3064,8 +3881,8 @@ function showTitle() {
     "' title='" + pt.name + "' style='background:" + pt.css + "'></button>").join("");
   document.getElementById("card").innerHTML =
     "<h1>AURORA RUNNER 3D</h1><h2>CANYON MAIL ROUTES</h2>" +
-    "<p class='brief'>Ride the wind · deliver the mail · outrun the storm crows<br>" +
-    "Five post roads — then face the thief who steals the lanterns</p>" +
+    "<p class='brief'>Ride the wind · deliver the mail · outfly the rival courier<br>" +
+    "Open wind-bell parcels for canyon gifts — the wind is the road, and the weapon</p>" +
     "<div class='lvrow'>" + lvBtns + "</div>" +
     "<p class='hangarline'>Coins <b style='color:#ffd75e'>" + SAVE.coins + "</b>" +
     (S.best > 0 ? " · Best score <b style='color:#ffd75e'>" + S.best + "</b>" : "") + " · Upgrade your plane</p>" +
@@ -3073,7 +3890,7 @@ function showTitle() {
     "<div class='paintrow'>PAINT " + paints + "<span style='color:#bfe3ff'>" + PAINTS[SAVE.paint].name + "</span></div>" +
     "<p class='controls'><span class='keys'>WASD/←→↑↓</span> steer · <span class='keys'>SPACE / mouse</span> fire · " +
     "<span class='keys'>hold X / right-mouse</span> lock, release = missile<br>" +
-    "<span class='keys'>SHIFT</span> nitro · <span class='keys'>B</span> drop cargo · " +
+    "<span class='keys'>SHIFT</span> nitro · <span class='keys'>C</span> use parcel gift · <span class='keys'>B</span> drop cargo · " +
     "<span class='keys'>double-tap ←/→</span> barrel roll · drag + buttons on touch</p>" +
     "<button id='takeoff'>TAKE OFF · ROUTE " + selectedLevel + "</button>";
   document.getElementById("title").style.display = "flex";
@@ -3119,6 +3936,11 @@ function autopilot(dt) {
       tx = s.x + (S.x >= s.x ? 34 : -34); ty = Math.max(ty, Math.min(s.h + 20, 78));
     }
   }
+  if (!IT.held && IT.rouletteT <= 0) {   // ITEMS v7 demo: line up on a wind-bell parcel
+    const bx = IT.boxes.filter(b => !b.taken && b.d > S.dist + 25 && b.d < S.dist + 300)
+                       .sort((a, b) => Math.abs(a.x - S.x) - Math.abs(b.x - S.x))[0];
+    if (bx && (!foe || bx.d < foe.d + 60)) { tx = bx.x; ty = bx.y; }
+  }
   const can = cans.find(c => !c.done && c.d > S.dist + 30 && c.d < S.dist + 420);
   if (can && S.nitro < 45 && (!target || can.d < target.d)) { tx = can.x; ty = can.y; }
   const gate = gates.find(g => !g.done && g.d > S.dist + 30 && g.d < S.dist + 520);
@@ -3160,7 +3982,7 @@ function update(dt) {
   if (S.cargo <= 0 && S.cargoT > 0) { S.cargoT -= dt; if (S.cargoT <= 0) { S.cargo = 1; showMsg("CARGO RELOADED", 0.9); } }
   if (S.y < 28) S.lowTime += dt;
   S.bestCombo = Math.max(S.bestCombo, S.combo);
-  const targetSpeed = 34 + S.throttle * 58 + S.level * 2.2 + SAVE.up.engine * 3.2 + (S.boosting ? 40 : 0);
+  const targetSpeed = 34 + S.throttle * 58 + S.level * 2.2 + SAVE.up.engine * 3.2 + (S.boosting ? 40 : 0) + itemSpeedBonus(); // ITEMS v7
   S.speed += (targetSpeed - S.speed) * Math.min(1, dt * 0.9);
   S.stall = S.speed < 46;
   S.vx += (steerX * (52 + SAVE.up.engine * 2) + S.wind * 0.55 + S.storm * Math.sin(S.t * 7.3) * 17 - S.vx) * Math.min(1, dt * 3.4);
@@ -3356,6 +4178,7 @@ function update(dt) {
   drops = drops.filter(dr => !dr.landed || dr.d > S.dist - 160);
   updateCombat(dt);
   if (S.mode !== "fly") return;
+  updateItems(dt);   // ITEMS v7
   updateMission(dt);
 }
 
@@ -3433,7 +4256,7 @@ function render(dt) {
   const view = mLook(CAM, [lookX, S.y + 6.6, -S.dist - 110],
                      [Math.sin(camLag.bank * 0.42), 1, 0]);
   FOGMUL = 1 + (S.storm || 0) * 1.9;
-  const fov = 0.97 + clamp((S.speed - 55) / 210, 0, 0.18) + (S.boosting ? 0.09 : 0);
+  const fov = 0.97 + clamp((S.speed - 55) / 210, 0, 0.18) + (S.boosting ? 0.09 : 0) + itemFovBonus(); // ITEMS v7 tailwind FOV stretch
   VIEW = view; VP = mMul(mPersp(fov, asp, 1.5, 2300), view);  // === FLICKER FIX v7 === depth precision
   camRight = [view[0], view[4], view[8]];
   camUp = [view[1], view[5], view[9]];
@@ -3441,7 +4264,7 @@ function render(dt) {
   ensureChunks(S.dist);
   /* plane / rival transforms + control-surface deflections */
   const rollAngle = S.rollT > 0 ? S.rollDir * TAU * (1 - S.rollT / 0.72) : 0;
-  const bankVis = S.bank + rollAngle;
+  const bankVis = S.bank + rollAngle + itemBankSpin();   // ITEMS v7 ink/kite tumble
   const vib = Math.sin(perfT * 47) * 0.035 * (0.4 + S.throttle);
   const planeModel = mMul(mTrans(S.x, S.y + vib, -S.dist),
                       mMul(mRotZ(bankVis), mMul(mRotX(-S.pitch),
@@ -3454,8 +4277,9 @@ function render(dt) {
     elev: clamp(S.pitch * 0.95, -0.5, 0.5),
     rudder: clamp(-S.bank * 0.42, -0.4, 0.4),
     prop: perfT * (26 + S.throttle * 52), throttle: S.throttle, scarf: true };
-  const rivalModel = mMul(mTrans(rival.x, rival.y, -rival.dist),
-                      mMul(mRotZ(rival.bank), mRotY(Math.PI)));
+  const rivalModel = mMul(mTrans(rival.x, rival.y, -rival.dist),   // ITEMS v7 spin/shrink
+                      mMul(mRotZ(rival.bank + itemRivalBankSpin()),
+                           mMul(mRotY(Math.PI), mScale(itemRivalScale(), itemRivalScale(), itemRivalScale()))));
   const rivalCtl = {
     ail: Math.cos(rival.phase * 0.55) * 0.34, flap: 0,
     elev: Math.cos(rival.phase * 0.8) * 0.22, rudder: -rival.bank * 0.4,
@@ -3681,7 +4505,8 @@ function render(dt) {
   /* ----- hostiles ----- */
   for (const e of enemies) {
     if (e.d < S.dist - 60 || e.d > S.dist + 1050) continue;
-    const model = mMul(mTrans(e.x, e.y, -e.d), mRotZ(e.bank));
+    const esc = itemEnemyScale(e);   // ITEMS v7 lightning shrink
+    const model = mMul(mTrans(e.x, e.y, -e.d), mMul(mRotZ(e.bank), mScale(esc, esc, esc)));
     if (e.kind === "pirate") {
       drawPlaneFull(pirateParts, model, { ail: Math.sin(e.t * 3 + e.seed) * 0.4, flap: 0,
         elev: 0.1, rudder: -e.bank * 0.4, prop: perfT * 58 + e.seed, throttle: 0.85,
@@ -3765,6 +4590,7 @@ function render(dt) {
                  r: 0.35, g: 0.85, b: 1.0, a: 0.28 + 0.14 * Math.sin(perfT * 5) });
   }
   drawPlaneFull(planeParts, planeModel, playerCtl);
+  drawItems3D(glows);   // ITEMS v7 wind-bell parcels / kites / ink clouds / sky aegis
   const bl = (Math.sin(perfT * 6) > 0.4) ? 0.95 : 0.25;
   glows.push({ x: S.x - 7.3 * Math.cos(S.bank), y: S.y + 7.3 * Math.sin(S.bank), z: -S.dist - 0.4,
                w: 0.8, h: 0.8, r: 1, g: 0.2, b: 0.2, a: bl });
@@ -4143,11 +4969,13 @@ function hud() {
     msgEl.textContent = msgEl.textContent.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu, "")
       .replace(/\s{2,}/g, " ").trim();
   if (S.msgT > 0) { S.msgT -= 1 / 60; if (S.msgT <= 0) msgEl.textContent = ""; }
+  itemHud();   // ITEMS v7 slot + incoming warning
 }
 
 /* ---------- screenshot presets: real gameplay states, staged for composition ---------- */
 function stageShot(n) {
   initAudio = () => {}; if (engGain) engGain.gain.value = 0;
+  if (n === 5) { stageItemShot(); return; }   // ITEMS v7 mail-route poster
   if (n === 4) {  // hangar: level select + upgrade shop + paints over the dusk backdrop
     SAVE.coins = 860; SAVE.unlocked = 4;
     SAVE.up = { engine: 2, armor: 1, weapon: 2, nitro: 1 };
@@ -4321,7 +5149,9 @@ window.__game = { S, rival, update, startGame, showTitle, doRoll, doDrop, fireMi
   balloons: () => balloons, drops: () => drops, mission: () => mission,
   enemies: () => enemies, bullets: () => bullets, ebullets: () => ebullets,
   missiles: () => missiles, emsls: () => emsls, coins: () => coins,
-  pickups: () => pickups, boss: () => boss, campLevel: () => campLevel };
+  pickups: () => pickups, boss: () => boss, campLevel: () => campLevel,
+  items: { state: () => IT, give: giveItem, use: useItem, roll: rollItem,
+           rivalUse: rivalUseItem, defs: ITEM_DEFS } };   // ITEMS v7
 </script>
 </body>
 </html>
